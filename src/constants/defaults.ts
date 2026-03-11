@@ -1,0 +1,12 @@
+export const DEFAULT_SHEET_W = 210;
+export const DEFAULT_SHEET_H = 280;
+export const DEFAULT_KERF = 3;
+export const NESTING_TRIM = 0.5;
+export const MAX_HISTORY = 20;
+export const DEFAULT_THICKNESS = 1.8;
+export const DEFAULT_BACK_THICKNESS = 0.8;
+export const DEFAULT_DOOR_GAP = 0.2;
+export const DEFAULT_DOOR_COLOR = '#333333';
+export const DEFAULT_LEG_HEIGHT = 10;
+export const LEG_INSET = 7;
+export const DEFAULT_EDGE_BAND_THICKNESS = 0.4;
