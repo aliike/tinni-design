@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fugalı Çift Kapaklı Üst Modül – Final v23 (Askı Elemanlı)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+:root{--bg:#ffffff;--text:#111;--border:#e0e0e0; --icon-active: #000;}
+*{box-sizing:border-box;outline:none}
+body{margin:0;display:flex;height:100vh;width:100vw;font-family:'Inter',sans-serif;color:var(--text);overflow:hidden;background:var(--bg);font-size:13px}#left-column{flex:0 0 75%;display:flex;flex-direction:column;border-right:1px solid var(--border);min-width:0;position:relative; margin-top:0;} 
+#canvas-wrapper{position:relative;height:60%;display:flex;flex-direction:row;background:#f7f7f7;border-bottom:1px solid var(--border); overflow:hidden;}
+#bottom-wrapper{height:40%;display:flex;min-height:0}
+
+#canvas-container{ width:75%; height:100%; position:absolute; right:0; top:0; min-width:0; background: radial-gradient(circle at center, #f8f9fa 0%, #e9ecef 100%); }
+
+#drawing-wrapper{
+    position:absolute; left:0; top:0; height:100%; width:25%; background:#fff; 
+    border-right:1px solid #e0e0e0; display:block; overflow-y:auto; overflow-x:hidden; z-index:20;
+    transition:width .3s ease, transform .3s cubic-bezier(.22,.61,.36,1);
+}
+#drawing-wrapper::-webkit-scrollbar { width:6px; }
+#drawing-wrapper::-webkit-scrollbar-thumb { background:#ccc; border-radius:3px; }
+#drawing-wrapper.strip{width:40px; overflow:hidden;} 
+#drawingCanvas{width:100%; display:block; background:#ffffff;}
+
+#drawingToggle{
+    position:fixed; top:10px; left:20%; width:24px; height:24px; border:1.5px solid #000; border-radius:4px; 
+    font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; 
+    cursor:pointer; background:#fff; z-index:30; user-select:none; transition:left .3s ease;
+}
+#drawingToggle:hover{transform:scale(1.1);}
+#drawing-wrapper.strip ~ #drawingToggle, #drawing-wrapper.strip #drawingToggle { left: 8px; }
+
+#drawingLabel{
+    position:fixed; top:50%; left:20px; transform:translate(-50%,-50%) rotate(-90deg); 
+    font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; 
+    color:#000; pointer-events:none; white-space:nowrap; opacity:0; transition:opacity .2s ease;
+}
+#drawing-wrapper.strip #drawingLabel{opacity:1;}
+#drawing-wrapper.strip #drawingCanvas{display:none;}
+
+#helpPanel{position:absolute;right:15px;bottom:15px;background:rgba(255,255,255,.92);border:1px solid #ddd;padding:6px 8px;font-size:10px;font-family:'Inter',sans-serif;border-radius:3px;z-index:5}
+#orbitHint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:12px;padding:8px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;z-index:6;pointer-events:none;opacity:1;transition:opacity .5s ease}
+#gestureIcon{position:relative;width:22px;height:22px;border-radius:50%;background:#fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><path d="M10.5 4a2 2 0 0 1 2 2v4.2l.7-.4a1.5 1.5 1 1 1.5 2.6l-4.6 2.6a1.5 1.5 0 0 1-2.2-1.3V6a2 2 0 0 1 2-2z" fill="%23000"/></svg>') no-repeat center / 14px 14px;animation:sway 1.4s ease-in-out infinite alternate}
+#gestureIcon:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px dashed rgba(255,255,255,.85);animation:spin 2.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sway{0%{transform:translateX(0)}50%{transform:translateX(6px)}100%{transform:translateX(-2px)}}
+
+#lang-overlay {
+    position: absolute; top: 20px; right: 20px; z-index: 60; display: flex; gap: 8px;
+}
+.lang-btn-scene {
+    padding: 8px 16px; font-size: 13px; font-weight: 800; font-family: 'JetBrains Mono', monospace;
+    cursor: pointer; border: 2px solid #000; background: #fff; 
+    color: #444; border-radius: 6px; transition: all .2s ease; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+.lang-btn-scene:hover { transform:translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+.lang-btn-scene.active { background: #111; color: #fff; border-color: #000; }
+
+#cam-bar { position:absolute; top:20px; left:50%; transform:translateX(-50%); display:flex; gap:8px; background:#fff; padding:6px 10px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:55; }
+.btn-cam { width:32px; height:32px; background:transparent; border:1px solid transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; border-radius:4px; padding:0; }
+.btn-cam:hover { background:#f5f5f5; border-color:#eee; transform:translateY(-1px); }
+.cube-icon { width:24px; height:24px; fill:none; stroke:#444; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.cube-face { fill:transparent; transition:fill 0.2s; }
+.btn-cam:hover .cube-icon { stroke:#000; }
+.icon-front .face-front, .icon-right .face-right, .icon-left .face-left, .icon-back .face-back, .icon-top .face-top, .icon-bottom .face-bottom, .icon-iso .face-all { fill:var(--icon-active); stroke:var(--icon-active); stroke-width:0; opacity:1; }
+
+#gizmo-container { position:absolute; bottom:90px; right:20px; width:80px; height:80px; z-index:100; pointer-events:auto; }
+
+#nesting-area{width:65%;border-right:1px solid var(--border);padding:0;display:flex;flex-direction:column;min-width:0}
+.nesting-header{padding:8px 15px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;text-transform:uppercase;background:#fff;z-index:2;gap:10px}
+
+.canvas-scroll-container{flex:1;background:#fff;overflow:hidden;display:flex;justify-content:center;align-items:center;padding:10px;min-height:0;position:relative}
+#nestingCanvas{display:block;width:100%;height:100%;}
+
+#nesting-error-overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(220,38,38,0.95); color:white; padding:15px 25px; border-radius:6px; text-align:center; display:none; z-index:50; box-shadow:0 10px 25px rgba(0,0,0,0.2); border:1px solid #991b1b; min-width:250px; }
+#nesting-error-title { font-size:14px; font-weight:800; display:block; margin-bottom:5px; text-transform:uppercase; }
+#nesting-error-desc { font-size:11px; font-weight:500; opacity:0.95; font-family:'JetBrains Mono',monospace; }
+
+.nesting-controls-bar {
+    display:flex; align-items:center; gap:6px; padding:6px 15px; border-bottom:1px solid var(--border); background:#fafafa; flex-wrap:wrap;
+}
+.nest-toggle-group { display:flex; border:1.5px solid #222; border-radius:4px; overflow:hidden; }
+.nest-toggle-btn {
+    padding:5px 12px; font-size:10px; font-weight:700; font-family:'JetBrains Mono',monospace;
+    cursor:pointer; border:none; background:#fff; color:#666; text-transform:uppercase;
+    letter-spacing:0.5px; transition:all .15s ease; white-space:nowrap;
+}
+.nest-toggle-btn.active { background:#222; color:#fff; }
+.nest-toggle-btn:not(.active):hover { background:#f0f0f0; }
+.nest-toggle-sep { width:1px; background:#222; }
+
+.edge-band-group {
+    display:flex; align-items:center; gap:6px; margin-left:auto; position:relative;
+}
+.edge-band-label { font-size:10px; font-weight:700; color:#333; white-space:nowrap; text-transform:uppercase; }
+.edge-band-input {
+    width:50px; height:24px; border:1.5px solid #222; border-radius:3px; text-align:center;
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:#000; background:#fff;
+}
+.edge-band-unit { font-size:10px; font-weight:600; color:#666; }
+.edge-band-warning {
+    font-size:9px; color:#b45309; font-weight:600; background:#fef3c7; padding:2px 8px; border-radius:3px;
+    border:1px solid #f59e0b; white-space:nowrap;
+}
+
+#table-container{width:35%;background:#fff;padding:15px;overflow-y:auto}
+
+#sidebar{flex:0 0 25%;background:#fff;padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;min-width:280px; margin-top:0;}
+
+h3{margin:0 0 10px 0;font-size:12px;font-weight:700;text-transform:uppercase;border-bottom:1px solid #000;padding-bottom:4px;color:#222}
+.price-section{display:flex;flex-direction:column;gap:2px}
+.price-val{font-family:'JetBrains Mono',monospace;font-size:42px;font-weight:800;letter-spacing:-2px;line-height:1;color:#000}
+
+.currency-selector { display:flex; gap:5px; margin-top:8px; margin-bottom:4px; }
+.cur-btn {
+    flex:1; padding:4px 0; font-size:10px; font-weight:700; font-family:'JetBrains Mono',monospace;
+    cursor:pointer; border:1px solid #ccc; background:#f7f7f7; color:#555; border-radius:3px;
+    transition:all .15s ease; white-space:nowrap;
+}
+.cur-btn.active { background:#222; color:#fff; border-color:#222; }
+.cur-btn:hover:not(.active) { background:#eee; }
+
+.settings-header {
+    display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+    padding:10px; border:1px solid #ddd; background:#f0f0f0; border-radius:4px; margin-bottom:5px;
+    user-select:none; transition:background .2s;
+}
+.settings-header:hover { background:#e5e5e5; }
+.settings-header h3 { margin:0; border:none; padding:0; font-size:11px; }
+.settings-toggle-icon { font-size:14px; font-weight:800; transition:transform .2s ease; color:#333; }
+.cost-inputs-wrapper { overflow:hidden; transition:max-height .3s ease; }
+.cost-inputs-wrapper.collapsed { max-height:0 !important; }
+
+.cost-inputs{display:flex;flex-direction:column;gap:6px;background:#fff; border:1px solid #ddd; border-top:none; padding:10px; border-radius:0 0 4px 4px; margin-bottom:10px;}
+.cost-row{display:flex;justify-content:space-between;align-items:center}
+.cost-label{font-size:11px;font-weight:700;text-transform:uppercase;color:#333}
+.cost-input{width:70px;height:22px;background:#fff;border:1px solid #ccc; border-radius:3px; text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;padding:0 4px;color:#000}
+.cost-currency-tag { font-size:10px; font-weight:700; color:#555; margin-left:4px; min-width:20px; }
+
+.control-group{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.control-header{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#333}
+.input-wrapper{display:flex;align-items:center;gap:8px}
+input[type=number]{width:70px;padding:2px 4px;height:24px;border:1px solid #ccc;background:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;text-align:right;color:#000}
+.qty-input{background:#222;color:#fff;border:none;width:70px!important;font-size:13px!important}
+input[type=range]{flex:1;-webkit-appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{width:100%;height:2px;background:#ccc}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:12px;width:12px;background:#000;margin-top:-5px;border-radius:0;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+select{width:100%;padding:4px;border:1px solid #ccc;font-family:'Inter';font-weight:600;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:'JetBrains Mono',monospace;margin-bottom:5px}
+th{text-align:left;padding:6px 0;border-bottom:1px solid #000;font-family:'Inter',sans-serif;font-weight:700;color:#444;font-size:10px;text-transform:uppercase}
+td{padding:5px 0;border-bottom:1px solid #eee;color:#222}
+.grand-total-section{background:#111;color:#fff;padding:10px;border-radius:2px;margin-top:12px}
+.gt-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.gt-val{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;color:#fff}
+.legend{display:flex;gap:10px;font-size:10px}
+.dot{width:10px;height:10px;border-radius:1px;border:1px solid #999;display:inline-block}
+#efficiencyPanel{margin:6px 0 10px 0;padding:6px 8px;background:#111;color:#fff;font-size:11px;font-family:'JetBrains Mono',monospace;display:flex;flex-wrap:wrap;gap:8px 16px;border-radius:2px}
+
+#exportButtons{display:flex;gap:6px;flex-wrap:wrap}
+#exportButtons button{border:none;padding:5px 10px;font-size:10px;font-weight:700; font-family:'Inter',sans-serif; text-transform:uppercase;cursor:pointer;background:#222;color:#fff;white-space:nowrap;border-radius:4px;transition:background 0.2s;}
+#exportButtons button:hover{background:#444}
+#btnPDF { background:#b91c1c !important; }
+#btnPDF:hover { background:#991b1b !important; }
+
+.checkbox-wrapper { display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; cursor:pointer; }
+.checkbox-wrapper input { cursor:pointer; width:14px; height:14px; }
+
+.sheet-btns { display:flex; gap:5px; margin-top:4px; }
+.sheet-btn { flex:1; padding:6px 2px; border:1px solid #999; background:#fff; font-size:10px; font-weight:600; cursor:pointer; border-radius:3px; color:#333; }
+.sheet-btn:hover { background:#eee; }
+.sheet-btn.active { background:#222; color:#fff; border-color:#000; }
+
+.badge { font-size:10px; font-weight:700; background:#111; color:#fff; padding:3px 8px; border-radius:3px; }
+
+.section-title { font-size:11px; font-weight:800; color:#222; text-transform:uppercase; border-bottom:2px solid #000; padding-bottom:3px; margin-bottom:8px; margin-top:4px; letter-spacing:0.5px; }
+
+/* TOKEN MODAL (POPUP) STYLES */
+#token-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.6); z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
+}
+.token-modal {
+    background: #fff; border-radius: 8px; width: 320px;
+    padding: 24px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    font-family: 'Inter', sans-serif;
+    transform: translateY(20px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+#token-modal-overlay.show .token-modal {
+    transform: translateY(0); opacity: 1;
+}
+.token-modal-icon { font-size: 38px; margin-bottom: 12px; display: inline-block; filter: drop-shadow(0 4px 6px rgba(234, 179, 8, 0.5)); }
+.token-modal-title { font-size: 15px; font-weight: 800; color: #111; margin-bottom: 8px; text-transform: uppercase; }
+.token-modal-text { font-size: 12px; color: #555; margin-bottom: 24px; line-height: 1.5; font-weight: 500; }
+.token-modal-actions { display: flex; gap: 10px; }
+.token-btn {
+    flex: 1; padding: 10px 0; border: none; border-radius: 4px; font-size: 11px;
+    font-weight: 700; cursor: pointer; transition: all 0.2s; text-transform: uppercase;
+}
+.token-btn-cancel { background: #f0f0f0; color: #333; }
+.token-btn-cancel:hover { background: #e0e0e0; }
+.token-btn-confirm { background: #111; color: #fff; }
+.token-btn-confirm:hover { background: #333; }
+
+/* Brand header in cam-bar */
+.brand-header {
+    display: flex; align-items: center; gap: 6px; margin-right: 6px; padding-right: 12px;
+    border-right: 1px solid #ddd; font-family: 'Inter', sans-serif; font-size: 14px;
+    font-weight: 800; letter-spacing: -0.5px; color: #111; user-select: none;
+}
+.brand-header img { height: 40px; width: auto; object-fit: contain; }
+</style>
+</head>
+<body>
+<div id="left-column">
+<div id="canvas-wrapper">
+<div id="drawing-wrapper">
+<div id="drawingToggle" title="Teknik Detayları Aç/Kapa">✕</div>
+<div id="drawingLabel" data-i18n="techDrawings">TEKNİK ÇİZİMLER</div>
+<canvas id="drawingCanvas"></canvas>
+</div><div id="canvas-container">
+    <div id="lang-overlay">
+        <button class="lang-btn-scene active" onclick="setLang('tr')" id="btnTR">TÜRKÇE</button>
+        <button class="lang-btn-scene" onclick="setLang('en')" id="btnEN">ENGLISH</button>
+    </div>
+
+    <div id="cam-bar">
+        <div class="brand-header">
+            <img src="https://github.com/berketinni5847/modeller/blob/main/tinni%20logo.png?raw=true" alt="Tinni Logo">
+            <span>TinniStudio<span style="color:#b91c1c; margin-left:1px;">5d</span></span>
+        </div>
+        <button class="btn-cam" onclick="tweenView('front')" title="Ön"><svg class="cube-icon icon-front" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-front" d="M2 7v11.5l10 3.5V12.5z" /><path d="M12 22V12.5" /><path d="M12 12.5l10-5.5" /><path d="M12 12.5L2 7" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('right')" title="Sağ"><svg class="cube-icon icon-right" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-right" d="M12 12.5l10-5.5v11.5l-10 3.5z" /><path d="M12 22V12.5" /><path d="M12 12.5l10-5.5" /><path d="M12 12.5L2 7" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('left')" title="Sol"><svg class="cube-icon icon-left" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-left" d="M2 7l10 5.5v11L2 18.5z" /><path d="M12 22V12.5" /><path d="M12 12.5l10-5.5" /><path d="M12 12.5L2 7" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('back')" title="Arka"><svg class="cube-icon icon-back" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" stroke-dasharray="2,2"/><path class="cube-face face-back" d="M12 2l10 5.5L12 13 2 7.5z" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('top')" title="Üst"><svg class="cube-icon icon-top" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-top" d="M12 2l10 5.5-10 5.5-10-5.5z" /><path d="M12 22V12.5" /><path d="M12 12.5l10-5.5" /><path d="M12 12.5L2 7" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('bottom')" title="Alt"><svg class="cube-icon icon-bottom" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-bottom" d="M12 22l-10-3.5 10-5.5 10 5.5z" /><path d="M12 22V12.5" /><path d="M12 12.5l10-5.5" /><path d="M12 12.5L2 7" /></svg></button>
+        <button class="btn-cam" onclick="tweenView('iso')" title="Perspektif"><svg class="cube-icon icon-iso" viewBox="0 0 24 24"><path d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path class="cube-face face-all" d="M12 2l10 5.5v11L12 22 2 18.5v-11z" /><path d="M12 22V12.5" stroke="#fff" /><path d="M12 12.5l10-5.5" stroke="#fff" /><path d="M12 12.5L2 7" stroke="#fff" /></svg></button>
+    </div>
+
+    <div id="helpPanel">
+      <div class="help-row"><span class="help-icon">🖱️</span><span>Sol tuş: Döndür</span></div>
+      <div class="help-row"><span class="help-icon">🖱️</span><span>Tekerlek: Döndür</span></div>
+      <div class="help-row"><span class="help-icon">🖱️</span><span>Sağ tuş: Kaydır</span></div>
+    </div>
+    <div id="orbitHint">
+      <span id="gestureIcon" aria-hidden="true"></span>
+      <span data-i18n="touchToExplore">İncelemek için dokun</span>
+    </div>
+    <div id="gizmo-container"></div>
+  </div>
+</div>
+
+<div id="bottom-wrapper">
+  <div id="nesting-area">
+    <div class="nesting-header">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span id="sheetDimLabel" data-i18n="cuttingScheme">KESİM ŞEMASI (210x300 cm)</span>
+        <span id="kerfInfoLabel" style="font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;">Kerf boşluğu: 3 mm | Ofset: 5 mm</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="badge" id="sheetCountBadge">1 PLAKA</span>
+        <div id="exportButtons">
+            <button id="btnPDF" onclick="requestExport('pdf')" data-i18n="exportPDF">PDF RAPOR</button>
+            <button onclick="requestExport('techDxf')" data-i18n="exportTechDXF">TEKNİK (DXF)</button>
+            <button onclick="requestExport('nestDxf')" data-i18n="exportNestDXF">ŞEMA (DXF)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nesting-controls-bar">
+      <div class="nest-toggle-group">
+        <button class="nest-toggle-btn active" id="btnRotate" onclick="setNestMode('auto')" data-i18n="rotateMax">↻ DÖNDÜR (MAX VERİM)</button>
+        <div class="nest-toggle-sep"></div>
+        <button class="nest-toggle-btn" id="btnGrain" onclick="setNestMode('grain')" data-i18n="grainDir">║ SU YOLU YÖNÜNE</button>
+      </div>
+      <div class="edge-band-group">
+        <span class="edge-band-label" data-i18n="edgeBandAllowance">Kenar Bandı Payı:</span>
+        <input type="number" id="edgeBandMM" value="0" min="0" max="10" step="0.5" class="edge-band-input" oninput="updateSystem()">
+        <span class="edge-band-unit">mm</span>
+        <span class="edge-band-warning" data-i18n="edgeBandWarn">⚠ Her kenar için geçerlidir</span>
+      </div>
+    </div>
+
+    <div class="canvas-scroll-container">
+      <canvas id="nestingCanvas"></canvas>
+      <div id="nesting-error-overlay">
+        <span id="nesting-error-title">⚠️ PARÇA PLAKAYA SIĞMIYOR!</span>
+        <span id="nesting-error-desc"></span>
+      </div>
+    </div>
+    <div style="padding:5px 15px; border-top:1px solid #eee;">
+      <div class="legend" id="legendArea">
+        <span><span class="dot" style="background:#f0f0f0;border-color:#333;"></span> <span data-i18n="legendParts">Parçalar</span></span>
+      </div>
+    </div>
+  </div>
+  <div id="table-container">
+    <h3 data-i18n="partsList">PARÇA LİSTESİ</h3>
+    <div id="efficiencyPanel">
+      <span>Toplam plaka: 0.00 m²</span>
+      <span>Kullanılan: 0.00 m²</span>
+      <span>Verimlilik: 0.0%</span>
+      <span>Fire: 0.0%</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="thPart">Parça</th>
+          <th data-i18n="thQty">Adet</th>
+          <th style="text-align:right" data-i18n="thSize">Ölçü (mm)</th>
+          <th style="text-align:right" data-i18n="thCut">Kesim (mm)</th>
+          <th style="text-align:right" data-i18n="thArea">Alan (m²)</th>
+        </tr>
+      </thead>
+      <tbody id="woodList"></tbody>
+    </table>
+    <h3 style="margin-top:20px;" data-i18n="hardware">HIRDAVAT</h3>
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="thType">Tip</th>
+          <th style="text-align:right" data-i18n="thQtySize">Adet / Ölçü</th>
+        </tr>
+      </thead>
+      <tbody id="hardwareList"></tbody>
+    </table>
+  </div>
+</div></div>
+<div id="sidebar">
+<div class="price-section">
+<span style="font-size:10px;font-weight:700;color:#555;" data-i18n="unitModulePrice">1 ADET MODÜL FİYATI</span>
+<div class="price-val" id="unitPriceDisplay">0 TL</div>
+  <div class="currency-selector">
+      <button class="cur-btn active" onclick="setCurrency('TL')" id="btnTL">₺ TL</button>
+      <button class="cur-btn" onclick="setCurrency('USD')" id="btnUSD">$ USD</button>
+      <button class="cur-btn" onclick="setCurrency('EUR')" id="btnEUR">€ EUR</button>
+  </div>
+</div>
+
+<div>
+  <div class="settings-header" onclick="toggleSettings()">
+    <h3 data-i18n="priceSettings">⚙ FİYAT AYARLARI</h3>
+    <span class="settings-toggle-icon" id="settingsArrow">▼</span>
+  </div>
+  <div class="cost-inputs-wrapper" id="costInputsWrapper">
+    <div class="cost-inputs">
+      <div class="cost-row"><span class="cost-label" data-i18n="mdfPrice">MDF m² FİYATI</span><div style="display:flex;align-items:center;"><input type="number" id="inpUnitPrice" value="700" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagUnitPrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="hingePrice">Menteşe (adet)</span><div style="display:flex;align-items:center;"><input type="number" id="inpHingePrice" value="10" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagHingePrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="minifixPrice">Minifiks (tk)</span><div style="display:flex;align-items:center;"><input type="number" id="inpMiniPrice" value="15" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagMiniPrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="screwPrice">Vida (fiyat)</span><div style="display:flex;align-items:center;"><input type="number" id="inpPinPrice" value="1.5" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagPinPrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="handlePrice">Kulp (adet)</span><div style="display:flex;align-items:center;"><input type="number" id="inpHandlePrice" value="150" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagHandlePrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="bracketPrice">Askı Elemanı (adet)</span><div style="display:flex;align-items:center;"><input type="number" id="inpBracketPrice" value="15" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagBracketPrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" data-i18n="ledPrice">LED Şerit (metre)</span><div style="display:flex;align-items:center;"><input type="number" id="inpLEDPrice" value="80" class="cost-input" onchange="updateSystem()"><span class="cost-currency-tag" id="tagLEDPrice">₺</span></div></div>
+      <div class="cost-row"><span class="cost-label" style="color:#000;" data-i18n="laborPct">İŞÇİLİK (%)</span><input type="number" id="inpLaborPercent" value="20" class="cost-input" style="border-bottom:2px solid #000;" onchange="updateSystem()"></div>
+    </div>
+  </div>
+</div>
+
+<div class="control-group" style="margin-top:6px;">
+  <div class="control-header"><span data-i18n="sheetType">PLAKA TİPİ (KESİM ŞEMASI)</span></div>
+  <div class="sheet-btns">
+    <button class="sheet-btn active" onclick="setSheetSize(2100,3000,this)">210x300</button>
+    <button class="sheet-btn" onclick="setSheetSize(1830,2440,this)">183x244</button>
+    <button class="sheet-btn" onclick="setSheetSize(1220,2440,this)">122x244</button>
+  </div>
+</div>
+
+<div>
+  <h3 data-i18n="parameters">PARAMETRELER</h3>
+  
+  <div class="control-group">
+    <label class="checkbox-wrapper">
+        <input type="checkbox" id="chkBack" checked onchange="updateSystem()">
+        <span data-i18n="useBack">ARKALIK KULLAN (8mm)</span>
+    </label>
+  </div>
+
+  <div class="control-group">
+    <label class="checkbox-wrapper">
+        <input type="checkbox" id="chkLED" onchange="updateSystem()">
+        <span data-i18n="useLED">LED ŞERİT KANAL (10x15mm)</span>
+    </label>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="doorGap">KAPAK BOŞLUĞU (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeGap" min="2" max="10" value="2" oninput="syncInput('Gap', this.value)">
+      <input type="number" id="numGap" value="2" min="2" max="10" oninput="syncInput('Gap', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="doorAngle">KAPAK AÇILMA (Max 100°)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeOpen" min="0" max="100" value="0" oninput="syncInput('Open', this.value)">
+      <input type="number" id="numOpen" value="0" min="0" max="100" oninput="syncInput('Open', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="width">GENİŞLİK (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeW" min="300" max="1200" value="800" oninput="syncInput('W', this.value)">
+      <input type="number" id="numW" value="800" min="300" max="1200" oninput="syncInput('W', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="bodyHeight">GÖVDE YÜKSEKLİĞİ (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeH" min="300" max="1200" value="800" oninput="syncInput('H', this.value)">
+      <input type="number" id="numH" value="800" min="300" max="1200" oninput="syncInput('H', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="bodyDepth">TOPLAM DERİNLİK (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeD" min="200" max="600" value="350" oninput="syncInput('D', this.value)">
+      <input type="number" id="numD" value="350" min="200" max="600" oninput="syncInput('D', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="shelfCount">İÇ RAF SAYISI</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeShelf" min="0" max="5" value="2" oninput="syncInput('Shelf', this.value)">
+      <input type="number" id="numShelf" value="2" min="0" max="5" oninput="syncInput('Shelf', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="mdfThickness">MDF KALINLIĞI (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeThickness" min="16" max="25" value="18" oninput="syncInput('Thickness', this.value)">
+      <input type="number" id="numThickness" value="18" min="16" max="25" oninput="syncInput('Thickness', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="kerfGap">KERF BOŞLUĞU (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeKerf" min="2" max="8" value="3" oninput="syncInput('Kerf', this.value)">
+      <input type="number" id="numKerf" value="3" min="2" max="8" oninput="syncInput('Kerf', this.value)">
+    </div>
+  </div>
+
+  <!-- FUGA PARAMETERS -->
+  <div class="section-title" data-i18n="fugaSettings">FUGA AYARLARI</div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="fugaDepth">FUGA DERİNLİĞİ (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeFugaDepth" min="2" max="100" value="4" oninput="syncInput('FugaDepth', this.value)">
+      <input type="number" id="numFugaDepth" value="4" min="2" max="100" oninput="syncInput('FugaDepth', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="fugaWidth">FUGA GENİŞLİĞİ (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeFugaWidth" min="1" max="20" value="3" oninput="syncInput('FugaWidth', this.value)">
+      <input type="number" id="numFugaWidth" value="3" min="1" max="20" oninput="syncInput('FugaWidth', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="fugaSpacing">FUGA ARALIĞI (mm)</span></div>
+    <div class="input-wrapper">
+      <input type="range" id="rangeFugaSpacing" min="20" max="200" value="50" oninput="syncInput('FugaSpacing', this.value)">
+      <input type="number" id="numFugaSpacing" value="50" min="20" max="200" oninput="syncInput('FugaSpacing', this.value)">
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-header"><span data-i18n="doorColor">KAPAK RENGİ</span></div>
+    <div class="input-wrapper">
+      <input type="color" id="doorColor" value="#7c8087" onchange="updateDoorColor(this.value)" style="width:50px;height:24px;padding:0;border:none;background:none;">
+    </div>
+  </div>
+</div>
+
+<div class="grand-total-section">
+  <div class="gt-row">
+    <span style="font-size:10px;font-weight:700;letter-spacing:1px;" data-i18n="moduleCount">MODÜL ADEDİ</span>
+    <input type="number" id="inpModuleCount" value="1" min="1" oninput="updateSystem()" class="qty-input">
+  </div>
+  <hr style="border-color:#333; margin:5px 0;">
+  <div class="gt-row">
+    <span style="font-size:12px; font-weight:800;" data-i18n="grandTotal">GENEL TOPLAM</span>
+    <span class="gt-val" id="grandTotalDisplay">0 TL</span>
+  </div>
+</div>
+</div>
+
+<!-- TOKEN POPUP MODAL -->
+<div id="token-modal-overlay">
+    <div class="token-modal">
+        <span class="token-modal-icon">⚡</span>
+        <div class="token-modal-title" id="tm-title">İŞLEM ONAYI</div>
+        <div class="token-modal-text" id="tm-text">Bu işlemi gerçekleştirmek için cüzdanınızdan <strong>3 token</strong> eksilecektir.<br><br>Onaylıyor musunuz?</div>
+        <div class="token-modal-actions">
+            <button class="token-btn token-btn-cancel" onclick="closeTokenModal()" id="tm-cancel">İPTAL</button>
+            <button class="token-btn token-btn-confirm" onclick="confirmTokenAction()" id="tm-confirm">ONAYLA</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
+<script>
+// ============================================================
+// I18N SYSTEM
+// ============================================================
+let LANG = 'tr';
+const I18N = {
+tr: {
+currency: "PARA BİRİMİ:", language: "DİL:", techDrawings: "TEKNİK ÇİZİMLER",
+touchToExplore: "İncelemek için dokun", cuttingScheme: "KESİM ŞEMASI",
+exportTechDXF: "TEKNİK (DXF)", exportNestDXF: "ŞEMA (DXF)", exportPDF: "PDF RAPOR",
+rotateMax: "↻ DÖNDÜR (MAX VERİM)", grainDir: "║ SU YOLU YÖNÜNE",
+edgeBandAllowance: "Kenar Bandı Payı:", edgeBandWarn: "⚠ Her kenar için geçerlidir",
+legendParts: "Parçalar", partsList: "PARÇA LİSTESİ", hardware: "HIRDAVAT",
+thPart: "Parça", thQty: "Adet", thSize: "Ölçü (mm)", thCut: "Kesim (mm)", thArea: "Alan (m²)",
+thType: "Tip", thQtySize: "Adet / Ölçü",
+unitModulePrice: "1 ADET MODÜL FİYATI", priceSettings: "⚙ FİYAT AYARLARI",
+mdfPrice: "MDF m² FİYATI", hingePrice: "Menteşe (adet)", minifixPrice: "Minifiks (tk)",
+screwPrice: "Vida (fiyat)", handlePrice: "Kulp (adet)", ledPrice: "LED Şerit (metre)", bracketPrice: "Askı Elemanı (adet)", laborPct: "İŞÇİLİK (%)",
+sheetType: "PLAKA TİPİ (KESİM ŞEMASI)", parameters: "PARAMETRELER",
+useBack: "ARKALIK KULLAN (8mm)", useLED: "LED ŞERİT KANAL (10x15mm)",
+doorGap: "KAPAK BOŞLUĞU (mm)", doorAngle: "KAPAK AÇILMA (Max 100°)",
+width: "GENİŞLİK (mm)", bodyHeight: "GÖVDE YÜKSEKLİĞİ (mm)", 
+bodyDepth: "TOPLAM DERİNLİK (mm)",
+shelfCount: "İÇ RAF SAYISI", mdfThickness: "MDF KALINLIĞI (mm)", kerfGap: "KERF BOŞLUĞU (mm)",
+fugaSettings: "FUGA AYARLARI", fugaDepth: "FUGA DERİNLİĞİ (mm)", fugaWidth: "FUGA GENİŞLİĞİ (mm)", fugaSpacing: "FUGA ARALIĞI (mm)",
+doorColor: "KAPAK RENGİ", moduleCount: "MODÜL ADEDİ", grandTotal: "GENEL TOPLAM",
+leftSide: "Sol Yan", rightSide: "Sağ Yan", bottomPanel: "Alt Tabla", topPanel: "Üst Tabla",
+backPanel: "Arkalık (8mm)",
+door: "Fugalı Kapak", leftDoor: "Sol Kapak", rightDoor: "Sağ Kapak", shelf: "Raf",
+hinge: "Menteşe", minifixBody: "Minifiks Gövde", dowel: "Kavela",
+shelfPin: "Raf Pimi", handle: "Kulp", ledStrip: "LED Şerit", bracket: "Askı Elemanı",
+totalSheet: "Toplam plaka", used: "Kullanılan", efficiency: "Verimlilik", waste: "Fire",
+sheet: "PLAKA", sheetLabel: "Plaka",
+partDoesNotFit: "⚠️ PARÇA PLAKAYA SIĞMIYOR!",
+partName: "Parça", usableArea: "Kullanılabilir Alan",
+frontView: "ÖN GÖRÜNÜŞ", sideView: "YAN GÖRÜNÜŞ", planSection: "PLAN KESİT (A-A)", sectionBB: "KESİT B-B (YAN)",
+kerfInfo: "Kerf boşluğu: {kerf} mm | Ofset: 5 mm | Kenar bandı: {band} mm",
+fugaDepthClamped: "Fuga derinliği kapak kalınlığına göre sınırlandı: {val} mm",
+modalTitle: "İŞLEM ONAYI", 
+modalText: "Bu işlemi gerçekleştirmek için cüzdanınızdan <strong>3 token</strong> eksilecektir.<br><br>Onaylıyor musunuz?", 
+btnCancel: "İPTAL", 
+btnConfirm: "ONAYLA"
+},
+en: {
+currency: "CURRENCY:", language: "LANG:", techDrawings: "TECHNICAL DRAWINGS",
+touchToExplore: "Touch to explore", cuttingScheme: "CUTTING LAYOUT",
+exportTechDXF: "TECH (DXF)", exportNestDXF: "LAYOUT (DXF)", exportPDF: "PDF REPORT",
+rotateMax: "↻ ROTATE (MAX YIELD)", grainDir: "║ GRAIN DIRECTION",
+edgeBandAllowance: "Edge Band Margin:", edgeBandWarn: "⚠ Applied per edge",
+legendParts: "Parts", partsList: "PARTS LIST", hardware: "HARDWARE",
+thPart: "Part", thQty: "Qty", thSize: "Size (mm)", thCut: "Cut (mm)", thArea: "Area (m²)",
+thType: "Type", thQtySize: "Qty / Size",
+unitModulePrice: "1 MODULE UNIT PRICE", priceSettings: "⚙ PRICE SETTINGS",
+mdfPrice: "MDF m² PRICE", hingePrice: "Hinge (pc)", minifixPrice: "Minifix (set)",
+screwPrice: "Screw (price)", handlePrice: "Handle (pc)", ledPrice: "LED Strip (meter)", bracketPrice: "Hanging Bracket (pc)", laborPct: "LABOR (%)",
+sheetType: "SHEET TYPE (CUTTING)", parameters: "PARAMETERS",
+useBack: "USE BACK PANEL (8mm)", useLED: "LED STRIP CHANNEL (10x15mm)",
+doorGap: "DOOR GAP (mm)", doorAngle: "DOOR OPENING (Max 100°)",
+width: "WIDTH (mm)", bodyHeight: "BODY HEIGHT (mm)", 
+bodyDepth: "TOTAL DEPTH (mm)",
+shelfCount: "SHELF COUNT", mdfThickness: "MDF THICKNESS (mm)", kerfGap: "KERF GAP (mm)",
+fugaSettings: "GROOVE SETTINGS", fugaDepth: "GROOVE DEPTH (mm)", fugaWidth: "GROOVE WIDTH (mm)", fugaSpacing: "GROOVE SPACING (mm)",
+doorColor: "DOOR COLOR", moduleCount: "MODULE COUNT", grandTotal: "GRAND TOTAL",
+leftSide: "Left Side", rightSide: "Right Side", bottomPanel: "Bottom Panel", topPanel: "Top Panel",
+backPanel: "Back Panel (8mm)",
+door: "Grooved Door", leftDoor: "Left Door", rightDoor: "Right Door", shelf: "Shelf",
+hinge: "Hinge", minifixBody: "Minifix Body", dowel: "Dowel",
+shelfPin: "Shelf Pin", handle: "Handle", ledStrip: "LED Strip", bracket: "Hanging Bracket",
+totalSheet: "Total sheet", used: "Used", efficiency: "Efficiency", waste: "Waste",
+sheet: "SHEET", sheetLabel: "Sheet",
+partDoesNotFit: "⚠️ PART DOES NOT FIT ON SHEET!",
+partName: "Part", usableArea: "Usable Area",
+frontView: "FRONT VIEW", sideView: "SIDE VIEW", planSection: "PLAN SECTION (A-A)", sectionBB: "SECTION B-B (SIDE)",
+kerfInfo: "Kerf gap: {kerf} mm | Offset: 5 mm | Edge band: {band} mm",
+fugaDepthClamped: "Groove depth clamped to door thickness: {val} mm",
+modalTitle: "ACTION CONFIRMATION", 
+modalText: "<strong>3 tokens</strong> will be deducted from your wallet to perform this action.<br><br>Do you confirm?", 
+btnCancel: "CANCEL", 
+btnConfirm: "CONFIRM"
+}
+};
+
+function T(key){ return (I18N[LANG] && I18N[LANG][key]) || key; }
+
+function setLang(lang) {
+LANG = lang;
+document.getElementById('btnTR').classList.toggle('active', lang==='tr');
+document.getElementById('btnEN').classList.toggle('active', lang==='en');
+document.documentElement.lang = lang;
+document.querySelectorAll('[data-i18n]').forEach(el => {
+const key = el.getAttribute('data-i18n');
+if(I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
+});
+updateSystem();
+}
+
+// ============================================================
+// TOKEN EXPORT POPUP SYSTEM
+// ============================================================
+let pendingExportAction = null;
+
+function requestExport(actionType) {
+    pendingExportAction = actionType;
+    document.getElementById('tm-title').innerHTML = T('modalTitle');
+    document.getElementById('tm-text').innerHTML = T('modalText');
+    document.getElementById('tm-cancel').innerText = T('btnCancel');
+    document.getElementById('tm-confirm').innerText = T('btnConfirm');
+    
+    const overlay = document.getElementById('token-modal-overlay');
+    overlay.style.display = 'flex';
+    setTimeout(() => overlay.classList.add('show'), 10);
+}
+
+function closeTokenModal() {
+    pendingExportAction = null;
+    const overlay = document.getElementById('token-modal-overlay');
+    overlay.classList.remove('show');
+    setTimeout(() => overlay.style.display = 'none', 300);
+}
+
+function confirmTokenAction() {
+    const actionToExecute = pendingExportAction;
+    closeTokenModal(); 
+    
+    setTimeout(() => {
+        if (actionToExecute === 'pdf') {
+            exportPDF();
+        } else if (actionToExecute === 'techDxf') {
+            exportTechnicalDXF();
+        } else if (actionToExecute === 'nestDxf') {
+            exportNestingDXF();
+        }
+    }, 300);
+}
+
+// ============================================================
+// SETTINGS TOGGLE
+// ============================================================
+let settingsOpen = false;
+function toggleSettings() {
+settingsOpen = !settingsOpen;
+const wrapper = document.getElementById('costInputsWrapper');
+const arrow = document.getElementById('settingsArrow');
+if(settingsOpen) {
+    wrapper.classList.remove('collapsed');
+    wrapper.style.maxHeight = wrapper.scrollHeight + 'px';
+    arrow.style.transform = 'rotate(0deg)';
+} else {
+    wrapper.style.maxHeight = '0px';
+    wrapper.classList.add('collapsed');
+    arrow.style.transform = 'rotate(-90deg)';
+}
+}
+document.getElementById('costInputsWrapper').classList.add('collapsed');
+document.getElementById('settingsArrow').style.transform = 'rotate(-90deg)';
+
+// ============================================================
+// CURRENCY SYSTEM
+// ============================================================
+let CURRENCY = 'TL';
+const CURRENCY_SYMBOLS = { TL: '₺', USD: '$', EUR: '€' };
+const EXCHANGE_RATES = { TL: 1, USD: 34.5, EUR: 37.2 };
+
+function setCurrency(newCur) {
+const oldRate = EXCHANGE_RATES[CURRENCY];
+const newRate = EXCHANGE_RATES[newCur];
+['inpUnitPrice', 'inpHingePrice', 'inpMiniPrice', 'inpPinPrice', 'inpHandlePrice', 'inpLEDPrice', 'inpBracketPrice'].forEach(id => {
+    const el = document.getElementById(id);
+    const oldVal = parseFloat(el.value) || 0;
+    el.value = newCur === 'TL' ? Math.round((oldVal * oldRate / newRate) * 100) / 100 : parseFloat((oldVal * oldRate / newRate).toFixed(2));
+});
+document.querySelectorAll('.cost-currency-tag').forEach(t => t.textContent = CURRENCY_SYMBOLS[newCur]);
+CURRENCY = newCur;
+document.getElementById('btnTL').classList.toggle('active', newCur==='TL');
+document.getElementById('btnUSD').classList.toggle('active', newCur==='USD');
+document.getElementById('btnEUR').classList.toggle('active', newCur==='EUR');
+updateSystem();
+}
+
+function formatPrice(valueTL) {
+const converted = valueTL / EXCHANGE_RATES[CURRENCY];
+const sym = CURRENCY_SYMBOLS[CURRENCY];
+if(CURRENCY === 'TL') return Math.round(converted).toLocaleString('tr-TR') + ' ' + sym;
+return sym + ' ' + converted.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function readPriceTL(inputId) { return (parseFloat(document.getElementById(inputId).value) || 0) * EXCHANGE_RATES[CURRENCY]; }
+
+// ============================================================
+// CORE VARIABLES
+// ============================================================
+let THICKNESS = 18;
+const DOOR_THICK = 18;
+let SHEET_W = 2100;
+let SHEET_H = 3000;
+let KERF_MM = 3;
+let NEST_MODE = 'auto';
+
+const BACK_OFFSET = 10;
+const BACK_THICKNESS = 8;
+const HANDLE_TOP_OFFSET = 50; 
+const BRACKET_W = 40;
+const BRACKET_H = 40;
+const BRACKET_D = 80;
+
+const LED_GROOVE_DEPTH = 10;
+const LED_GROOVE_WIDTH = 15;
+const LED_BACK_INSET = 100;
+
+let lastSheets = null;
+let lastGeom = null;
+
+let gizmoScene, gizmoCamera, gizmoRenderer, gizmoCube;
+let idleActive = true; let idleStart = performance.now();
+
+function setNestMode(mode) {
+NEST_MODE = mode;
+document.getElementById('btnRotate').classList.toggle('active', mode === 'auto');
+document.getElementById('btnGrain').classList.toggle('active', mode === 'grain');
+updateSystem();
+}
+
+function setSheetSize(w, h, btn){
+SHEET_W = w; SHEET_H = h;
+document.querySelectorAll('.sheet-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+document.getElementById('sheetDimLabel').innerText = `${T('cuttingScheme')} (${SHEET_W/10}x${SHEET_H/10} cm)`;
+updateSystem();
+}
+
+function syncInput(type,value){
+const numEl = document.getElementById('num'+type);
+const rangeEl = document.getElementById('range'+type);
+if(numEl) numEl.value = value; if(rangeEl) rangeEl.value = value; updateSystem();
+}
+
+// ============================================================
+// FIXED NESTING ALGORITHM (Rotation Supported)
+// ============================================================
+function shelfNestPack(usableW, usableH, parts, gap, allowRotation) {
+    const sorted = [...parts].sort((a,b) => {
+        const dimA = allowRotation ? Math.max(a.cutW, a.cutH) : a.cutH;
+        const dimB = allowRotation ? Math.max(b.cutW, b.cutH) : b.cutH;
+        return dimB - dimA; 
+    });
+    const sheets = [];
+    let currentSheet = { rects: [], usedArea: 0, shelves: [] };
+    sheets.push(currentSheet);
+    for (const p of sorted) {
+        let placed = false;
+        let w = p.cutW; let h = p.cutH;
+        for (const sheet of sheets) {
+            if(placed) break;
+            for (const shelf of sheet.shelves) {
+                if (shelf.currentH >= h && (usableW - shelf.currentX) >= w) {
+                    sheet.rects.push({x: shelf.currentX, y: shelf.y, w: w, h: h, short: p.short, rotated: false});
+                    shelf.currentX += w + gap; placed = true; break;
+                }
+                if (allowRotation && shelf.currentH >= w && (usableW - shelf.currentX) >= h) {
+                    sheet.rects.push({x: shelf.currentX, y: shelf.y, w: h, h: w, short: p.short, rotated: true});
+                    shelf.currentX += h + gap; placed = true; break;
+                }
+            }
+            if (!placed) {
+                let tryH = h; let tryW = w; let isRot = false;
+                if (allowRotation && w < h) { tryH = w; tryW = h; isRot = true; }
+                let maxY = 0;
+                sheet.shelves.forEach(s => maxY = Math.max(maxY, s.y + s.height + gap));
+                if (maxY + tryH <= usableH && tryW <= usableW) {
+                    sheet.shelves.push({ y: maxY, height: tryH, currentX: tryW + gap, currentH: tryH });
+                    sheet.rects.push({ x: 0, y: maxY, w: tryW, h: tryH, short: p.short, rotated: isRot });
+                    placed = true;
+                } else if (allowRotation && !isRot && maxY + w <= usableH && h <= usableW) {
+                     sheet.shelves.push({ y: maxY, height: w, currentX: h + gap, currentH: w });
+                     sheet.rects.push({ x: 0, y: maxY, w: h, h: w, short: p.short, rotated: true });
+                     placed = true;
+                }
+            }
+        }
+        if (!placed) {
+            const newSheet = { rects: [], usedArea: 0, shelves: [] };
+            let tryH = h; let tryW = w; let isRot = false;
+             if (allowRotation && w < h) { tryH = w; tryW = h; isRot = true; }
+            newSheet.shelves.push({ y: 0, height: tryH, currentX: tryW + gap, currentH: tryH });
+            newSheet.rects.push({ x: 0, y: 0, w: tryW, h: tryH, short: p.short, rotated: isRot });
+            sheets.push(newSheet);
+        }
+    }
+    return sheets.map(s => ({ rects: s.rects }));
+}
+
+
+// ============================================================
+// 3D SCENE
+// ============================================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf7f7f7);
+
+const aspect = container.clientWidth / container.clientHeight;
+const cameraPersp = new THREE.PerspectiveCamera(35, aspect, 10, 30000);
+cameraPersp.position.set(0, 1000, 4000);
+
+const orthoSize = 1200;
+const cameraOrtho = new THREE.OrthographicCamera(-orthoSize * aspect, orthoSize * aspect, orthoSize, -orthoSize, 1, 30000);
+cameraOrtho.position.set(0, 200, 2000);
+
+let camera = cameraPersp;
+
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer: true});
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.05; controls.rotateSpeed = 0.5;
+controls.maxDistance = 10000; controls.target.set(0, 900, 0);
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
+controls.enableZoom = true;
+
+const orbitHintEl = document.getElementById('orbitHint'); let orbitHintHidden=false;
+function hideOrbitHint(){ if(orbitHintHidden) return; orbitHintEl.style.opacity='0'; setTimeout(()=>orbitHintEl.style.display='none',300); orbitHintHidden=true; stopIdle(); }
+renderer.domElement.addEventListener('pointerdown', hideOrbitHint, {passive:true});
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.8); scene.add(hemi);
+const dir = new THREE.DirectionalLight(0xffffff, 0.6); dir.position.set(800,1500,1000); dir.castShadow = true; scene.add(dir);
+new THREE.RGBELoader().setPath('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/equirectangular/').load('royal_esplanade_1k.hdr', tex=>{ tex.mapping = THREE.EquirectangularReflectionMapping; scene.environment = tex; scene.environmentIntensity = 0.4; });
+
+const grid = new THREE.GridHelper(4000, 40, 0xdddddd, 0xeeeeee); grid.position.y = -0.5; scene.add(grid);
+const floorGeo = new THREE.PlaneGeometry(4000, 4000); const floorMat = new THREE.ShadowMaterial({ opacity: 0.05 });
+const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.6; floor.receiveShadow = true; scene.add(floor);
+
+const matBody = new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});
+const matDoor = new THREE.MeshPhysicalMaterial({color:0x7c8087,roughness:0.35,metalness:0.05,clearcoat:0.6,clearcoatRoughness:0.3});
+const matBack = new THREE.MeshStandardMaterial({color:0x555555});
+const matMetal = new THREE.MeshStandardMaterial({color:0x333333,roughness:0.35,metalness:0.7});
+const matChrome = new THREE.MeshStandardMaterial({color:0xaaaaaa,roughness:0.2,metalness:0.9});
+const matGrooveBottom = new THREE.MeshStandardMaterial({color:0x3a3c40, roughness:0.9, metalness:0});
+const matLEDGroove = new THREE.MeshStandardMaterial({color:0x222222,roughness:0.8,metalness:0});
+const matLEDStrip = new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0xffaa00,emissiveIntensity:1.2,roughness:0.3,metalness:0});
+const matBracket = new THREE.MeshStandardMaterial({color:0x5577aa, roughness:0.5, metalness:0.5});
+
+function updateDoorColor(hex){ matDoor.color.set(hex); const c = new THREE.Color(hex); matGrooveBottom.color.set(c.clone().multiplyScalar(0.45)); }
+
+const cabinet = new THREE.Group(); cabinet.position.y = 500; scene.add(cabinet);
+const boxGeo = new THREE.BoxGeometry(1,1,1);
+const boxEdgesGeo = new THREE.EdgesGeometry(boxGeo);
+const edgeMat = new THREE.LineBasicMaterial({color:0xCCCCCC, linewidth:0.5, transparent:true, opacity:0.6});
+function createPanel(mat){ const m = new THREE.Mesh(boxGeo, mat); m.castShadow=true; m.receiveShadow=true; const edges = new THREE.LineSegments(boxEdgesGeo, edgeMat); m.add(edges); cabinet.add(m); return m; }
+
+let leftP = createPanel(matBody), rightP = createPanel(matBody), bottomP = createPanel(matBody), topP = createPanel(matBody);
+let backP = createPanel(matBack);
+let doorsGroup = new THREE.Group(); cabinet.add(doorsGroup);
+let shelvesGroup = new THREE.Group(); cabinet.add(shelvesGroup);
+let fittingsGroup = new THREE.Group(); cabinet.add(fittingsGroup);
+let pinsGroup = new THREE.Group(); cabinet.add(pinsGroup);
+let ledGroup = new THREE.Group(); cabinet.add(ledGroup);
+let bracketGroup = new THREE.Group(); cabinet.add(bracketGroup);
+
+function stopIdle(){ if(!idleActive) return; idleActive = false; cabinet.rotation.y = 0; updateSystem(); }
+
+function initGizmo() {
+const gc = document.getElementById('gizmo-container'); const w = gc.clientWidth; const h = gc.clientHeight;
+gizmoScene = new THREE.Scene(); gizmoCamera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 100); gizmoCamera.position.set(0, 0, 10);
+gizmoRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); gizmoRenderer.setSize(w, h); gc.appendChild(gizmoRenderer.domElement);
+const texts = ['RIGHT', 'LEFT', 'TOP', 'BOTTOM', 'FRONT', 'BACK'];
+const mats = texts.map(t => { const cvs = document.createElement('canvas'); cvs.width=128; cvs.height=128; const ctx = cvs.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,128,128); ctx.lineWidth=10; ctx.strokeStyle='#000'; ctx.strokeRect(0,0,128,128); ctx.fillStyle='#000'; ctx.font='bold 24px JetBrains Mono'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,64,64); return new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cvs)}); });
+gizmoCube = new THREE.Mesh(new THREE.BoxGeometry(2.5,2.5,2.5), mats); gizmoScene.add(gizmoCube);
+gc.addEventListener('pointerdown', e => { const rect = gc.getBoundingClientRect(); const x = ((e.clientX-rect.left)/rect.width)*2-1; const y = -((e.clientY-rect.top)/rect.height)*2+1; const ray = new THREE.Raycaster(); ray.setFromCamera({x,y}, gizmoCamera); const hits = ray.intersectObject(gizmoCube); if(hits.length>0){ const views=['right','left','top','bottom','front','back']; tweenView(views[hits[0].face.materialIndex]); } });
+}
+function updateGizmo() { if(!camera||!controls||!gizmoCamera) return; const vec = new THREE.Vector3().copy(camera.position).sub(controls.target); gizmoCamera.position.copy(vec.normalize().multiplyScalar(10)); gizmoCamera.lookAt(0,0,0); gizmoCamera.up.copy(camera.up); gizmoRenderer.render(gizmoScene, gizmoCamera); }
+function getSceneBoundingBox() { const box = new THREE.Box3(); box.setFromObject(cabinet); if(box.isEmpty()){ box.min.set(-100,0,-100); box.max.set(100,200,100); } return box; }
+
+function tweenView(view) {
+stopIdle(); const box = getSceneBoundingBox(); const center = new THREE.Vector3(); box.getCenter(center); const size = new THREE.Vector3(); box.getSize(size); const maxDim = Math.max(size.x,size.y,size.z)||1200;
+const isIso = (view==='iso'); camera = isIso ? cameraPersp : cameraOrtho; controls.object = camera;
+const dist = 2500; const targetPos = center.clone(); const targetUp = new THREE.Vector3(0,1,0);
+if(!isIso){ camera.zoom=1; camera.updateProjectionMatrix(); const zH=(camera.top-camera.bottom)/(maxDim*1.3); const zW=(camera.right-camera.left)/(maxDim*1.3); camera.zoom=Math.min(zH,zW); camera.updateProjectionMatrix(); }
+switch(view){ case 'front': targetPos.z+=dist; break; case 'back': targetPos.z-=dist; break; case 'right': targetPos.x+=dist; break; case 'left': targetPos.x-=dist; break; case 'top': targetPos.y+=dist; targetUp.set(0,0,-1); break; case 'bottom': targetPos.y-=dist; targetUp.set(0,0,1); break; case 'iso': targetPos.set(center.x+dist/1.5,center.y+dist/2,center.z+dist/1.5); break; }
+camera.position.copy(targetPos); controls.target.copy(center); camera.up.copy(targetUp); controls.update();
+}
+
+// ============================================================
+// MAIN UPDATE SYSTEM
+// ============================================================
+function updateSystem(){
+THICKNESS = parseInt(document.getElementById('numThickness').value)||18;
+KERF_MM = parseFloat(document.getElementById('numKerf').value)||3;
+const DOOR_GAP = parseFloat(document.getElementById('numGap').value) || 2;
+const hasBack = document.getElementById('chkBack').checked;
+const hasLED = document.getElementById('chkLED').checked;
+const edgeBand = parseFloat(document.getElementById('edgeBandMM').value) || 0;
+
+// Fuga parameters
+const fugaDepthRaw = parseFloat(document.getElementById('numFugaDepth').value) || 4;
+const fugaWidthVal = parseFloat(document.getElementById('numFugaWidth').value) || 3;
+const fugaSpacingVal = parseFloat(document.getElementById('numFugaSpacing').value) || 50;
+// Clamp depth: must leave at least 2mm back plate
+const fugaDepthClamped = Math.min(fugaDepthRaw, DOOR_THICK - 2);
+const backPlateThick = DOOR_THICK - fugaDepthClamped;
+
+document.getElementById('kerfInfoLabel').innerText = T('kerfInfo').replace('{kerf}', KERF_MM).replace('{band}', edgeBand);
+
+const dom = { W:+document.getElementById('numW').value, H:+document.getElementById('numH').value, D:+document.getElementById('numD').value, Shelf:+document.getElementById('numShelf').value, Open:+document.getElementById('numOpen').value, Count:+document.getElementById('inpModuleCount').value, Labor:+document.getElementById('inpLaborPercent').value };
+const priceTL = readPriceTL('inpUnitPrice'), hingePriceTL = readPriceTL('inpHingePrice'), miniPriceTL = readPriceTL('inpMiniPrice'), pinPriceTL = readPriceTL('inpPinPrice'), handlePriceTL = readPriceTL('inpHandlePrice'), ledPriceTL = readPriceTL('inpLEDPrice'), bracketPriceTL = readPriceTL('inpBracketPrice');
+
+let W=dom.W, H=dom.H, ShelfCount=Math.max(0, dom.Shelf|0);
+const D_NET = dom.D - DOOR_THICK;
+const DoorCount = 2;
+
+const inW = W - (THICKNESS * 2);
+const cY = H/2; const halfW = W/2;
+
+leftP.scale.set(THICKNESS,H,D_NET); leftP.position.set(-W/2+THICKNESS/2,cY,0);
+rightP.scale.set(THICKNESS,H,D_NET); rightP.position.set(W/2-THICKNESS/2,cY,0);
+bottomP.scale.set(inW, THICKNESS, D_NET); bottomP.position.set(0, THICKNESS/2, 0);
+topP.scale.set(inW, THICKNESS, D_NET); topP.position.set(0, H - THICKNESS/2, 0);
+
+const backW = inW + 16; const innerH_forBack = H - (2*THICKNESS); const backH = innerH_forBack + 16;
+const backZ = (-D_NET/2) + BACK_OFFSET + (BACK_THICKNESS/2);
+if(hasBack){ backP.visible=true; backP.scale.set(backW,backH,BACK_THICKNESS); backP.position.set(0,cY,backZ); } else { backP.visible=false; }
+
+while(fittingsGroup.children.length>0) fittingsGroup.remove(fittingsGroup.children[0]);
+const miniGeo = new THREE.CylinderGeometry(7,7,2,16);
+const addMini = y => { [[-W/2+THICKNESS+1,Math.PI/2],[W/2-THICKNESS-1,-Math.PI/2]].forEach(([xp,rz])=>{ [D_NET/2-50,-D_NET/2+50].forEach(zp=>{ const m=new THREE.Mesh(miniGeo,matMetal); m.rotation.z=rz; m.position.set(xp,y,zp); fittingsGroup.add(m); }); }); };
+addMini(THICKNESS + 10); addMini(H - THICKNESS - 10);
+
+while(shelvesGroup.children.length>0) shelvesGroup.remove(shelvesGroup.children[0]);
+while(pinsGroup.children.length>0) pinsGroup.remove(pinsGroup.children[0]);
+
+const backFaceZ_Real = hasBack ? ((-D_NET/2)+BACK_OFFSET+BACK_THICKNESS) : (-D_NET/2);
+const shelfDepth = (D_NET/2-3)-backFaceZ_Real; const shelfCenterZ = backFaceZ_Real+(shelfDepth/2);
+const innerH = H-(2*THICKNESS); const space = innerH/(ShelfCount+1);
+const pinGeo = new THREE.CylinderGeometry(3,3,10,8); pinGeo.rotateX(Math.PI/2);
+
+for(let i=1;i<=ShelfCount;i++){
+const sy = THICKNESS+i*space;
+const sh=new THREE.Mesh(boxGeo,matBody); sh.scale.set(inW-2,THICKNESS,shelfDepth); sh.position.set(0,sy,shelfCenterZ); sh.add(new THREE.LineSegments(boxEdgesGeo,edgeMat)); shelvesGroup.add(sh);
+const pinY=sy-THICKNESS/2-2; const pZ1=shelfCenterZ+shelfDepth/2-30; const pZ2=shelfCenterZ-shelfDepth/2+30;
+[[-W/2+THICKNESS],[W/2-THICKNESS]].forEach(([xp])=>{ [pZ1,pZ2].forEach(zp=>{ const p=new THREE.Mesh(pinGeo,matMetal); p.position.set(xp,pinY,zp); pinsGroup.add(p); }); });
+}
+
+// HANGING BRACKETS (Askı Elemanları)
+while(bracketGroup.children.length>0) bracketGroup.remove(bracketGroup.children[0]);
+const bracketY = H - THICKNESS - BRACKET_H/2; 
+const bracketZ = backFaceZ_Real + BRACKET_D/2;
+const bracketGeo = new THREE.BoxGeometry(BRACKET_W, BRACKET_H, BRACKET_D);
+
+// Left Bracket
+const bLeft = new THREE.Mesh(bracketGeo, matBracket);
+bLeft.position.set(-W/2 + THICKNESS + BRACKET_W/2, bracketY, bracketZ);
+bLeft.castShadow = true; bLeft.receiveShadow = true;
+bLeft.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+bracketGroup.add(bLeft);
+
+// Right Bracket
+const bRight = new THREE.Mesh(bracketGeo, matBracket);
+bRight.position.set(W/2 - THICKNESS - BRACKET_W/2, bracketY, bracketZ);
+bRight.castShadow = true; bRight.receiveShadow = true;
+bRight.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+bracketGroup.add(bRight);
+
+
+// LED STRIP
+while(ledGroup.children.length>0) ledGroup.remove(ledGroup.children[0]);
+if(hasLED) {
+    const ledGrooveZ = -D_NET/2 + LED_BACK_INSET + LED_GROOVE_WIDTH/2;
+    const groove = new THREE.Mesh(boxGeo, matLEDGroove);
+    groove.scale.set(inW - 2, LED_GROOVE_DEPTH, LED_GROOVE_WIDTH);
+    groove.position.set(0, LED_GROOVE_DEPTH/2 - 0.5, ledGrooveZ);
+    ledGroup.add(groove);
+    const strip = new THREE.Mesh(boxGeo, matLEDStrip);
+    strip.scale.set(inW - 6, 2, LED_GROOVE_WIDTH - 4);
+    strip.position.set(0, LED_GROOVE_DEPTH - 2, ledGrooveZ);
+    ledGroup.add(strip);
+}
+
+// ====================================================
+// GROOVED DOOR (FUGALI KAPAK) - PROPER GROOVE SYSTEM
+// Grooves do NOT cut through. Back plate stays solid.
+// ====================================================
+while(doorsGroup.children.length>0) doorsGroup.remove(doorsGroup.children[0]);
+const doorWidthEach = (W - (3 * DOOR_GAP)) / 2;
+const doorHeightReal = H - (2 * DOOR_GAP);
+let openDeg = dom.Open;
+if(idleActive){ const t=performance.now()*0.001-(idleStart*0.001); openDeg=10*(Math.sin(t*2)+1)/2; document.getElementById('rangeOpen').value=Math.round(openDeg); document.getElementById('numOpen').value=Math.round(openDeg); }
+
+// Calculate groove layout for each door
+const numGrooves = Math.max(0, Math.floor((doorWidthEach - fugaSpacingVal) / (fugaSpacingVal + fugaWidthVal)));
+const numSlats = numGrooves + 1;
+const actualSlatW = numGrooves > 0 ? (doorWidthEach - numGrooves * fugaWidthVal) / numSlats : doorWidthEach;
+
+// ====== LEFT DOOR (hinge on left, opens left) ======
+{
+const dGroup = new THREE.Group();
+const doorPanelGroup = new THREE.Group();
+const doorBaseX = 0;
+
+const bpMesh = new THREE.Mesh(boxGeo, matDoor);
+bpMesh.scale.set(doorWidthEach, doorHeightReal, backPlateThick);
+bpMesh.position.set(doorBaseX + doorWidthEach/2, 0, backPlateThick/2);
+bpMesh.castShadow = true; bpMesh.receiveShadow = true;
+bpMesh.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+doorPanelGroup.add(bpMesh);
+
+for(let i = 0; i < numSlats; i++){
+    const slatLocalX = doorBaseX + i * (actualSlatW + fugaWidthVal) + actualSlatW/2;
+    const slat = new THREE.Mesh(boxGeo, matDoor);
+    slat.scale.set(actualSlatW, doorHeightReal, fugaDepthClamped);
+    slat.position.set(slatLocalX, 0, backPlateThick + fugaDepthClamped/2);
+    slat.castShadow = true; slat.receiveShadow = true;
+    slat.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+    doorPanelGroup.add(slat);
+}
+for(let i = 0; i < numGrooves; i++){
+    const grooveLocalX = doorBaseX + (i+1) * actualSlatW + i * fugaWidthVal + fugaWidthVal/2;
+    const grooveMesh = new THREE.Mesh(boxGeo, matGrooveBottom);
+    grooveMesh.scale.set(fugaWidthVal, doorHeightReal, 0.5);
+    grooveMesh.position.set(grooveLocalX, 0, backPlateThick + 0.25);
+    doorPanelGroup.add(grooveMesh);
+}
+dGroup.add(doorPanelGroup);
+
+const hingeX_L = -W/2 + DOOR_GAP;
+dGroup.rotation.y = THREE.MathUtils.degToRad(-openDeg);
+dGroup.position.set(hingeX_L, H/2, D_NET/2);
+const hndL = new THREE.Mesh(boxGeo, matMetal);
+hndL.scale.set(12, 120, 22);
+hndL.position.set(doorWidthEach - 35, -doorHeightReal/2 + HANDLE_TOP_OFFSET + 60, DOOR_THICK + 11);
+dGroup.add(hndL);
+doorsGroup.add(dGroup);
+}
+
+// ====== RIGHT DOOR (hinge on right, opens right) ======
+{
+const dGroup = new THREE.Group();
+const doorPanelGroup = new THREE.Group();
+const doorBaseX = -doorWidthEach;
+
+const bpMesh = new THREE.Mesh(boxGeo, matDoor);
+bpMesh.scale.set(doorWidthEach, doorHeightReal, backPlateThick);
+bpMesh.position.set(doorBaseX + doorWidthEach/2, 0, backPlateThick/2);
+bpMesh.castShadow = true; bpMesh.receiveShadow = true;
+bpMesh.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+doorPanelGroup.add(bpMesh);
+
+for(let i = 0; i < numSlats; i++){
+    const slatLocalX = doorBaseX + i * (actualSlatW + fugaWidthVal) + actualSlatW/2;
+    const slat = new THREE.Mesh(boxGeo, matDoor);
+    slat.scale.set(actualSlatW, doorHeightReal, fugaDepthClamped);
+    slat.position.set(slatLocalX, 0, backPlateThick + fugaDepthClamped/2);
+    slat.castShadow = true; slat.receiveShadow = true;
+    slat.add(new THREE.LineSegments(boxEdgesGeo, edgeMat));
+    doorPanelGroup.add(slat);
+}
+for(let i = 0; i < numGrooves; i++){
+    const grooveLocalX = doorBaseX + (i+1) * actualSlatW + i * fugaWidthVal + fugaWidthVal/2;
+    const grooveMesh = new THREE.Mesh(boxGeo, matGrooveBottom);
+    grooveMesh.scale.set(fugaWidthVal, doorHeightReal, 0.5);
+    grooveMesh.position.set(grooveLocalX, 0, backPlateThick + 0.25);
+    doorPanelGroup.add(grooveMesh);
+}
+dGroup.add(doorPanelGroup);
+
+const hingeX_R = W/2 - DOOR_GAP;
+dGroup.rotation.y = THREE.MathUtils.degToRad(openDeg);
+dGroup.position.set(hingeX_R, H/2, D_NET/2);
+const hndR = new THREE.Mesh(boxGeo, matMetal);
+hndR.scale.set(12, 120, 22);
+hndR.position.set(-doorWidthEach + 35, -doorHeightReal/2 + HANDLE_TOP_OFFSET + 60, DOOR_THICK + 11);
+dGroup.add(hndR);
+doorsGroup.add(dGroup);
+}
+
+// ====== PARTS LIST ======
+const nParts = [];
+nParts.push(
+{w:D_NET, h:H, name:T('leftSide'), short:"SY", thick:THICKNESS},
+{w:D_NET, h:H, name:T('rightSide'), short:"DY", thick:THICKNESS},
+{w:D_NET, h:inW, name:T('bottomPanel'), short:"ALT", thick:THICKNESS},
+{w:D_NET, h:inW, name:T('topPanel'), short:"UST", thick:THICKNESS}
+);
+if(hasBack) nParts.push({w:backW, h:backH, name:T('backPanel'), short:"ARK", thick:BACK_THICKNESS});
+// Two doors - each is ONE piece (grooves are machined, not cut through)
+nParts.push({w:doorWidthEach, h:doorHeightReal, name:T('leftDoor'), short:"SKPK", thick:THICKNESS});
+nParts.push({w:doorWidthEach, h:doorHeightReal, name:T('rightDoor'), short:"DKPK", thick:THICKNESS});
+
+for(let i=0;i<ShelfCount;i++) nParts.push({w:shelfDepth, h:inW-2, name:`${T('shelf')} ${i+1}`, short:`RF${i+1}`, thick:THICKNESS});
+
+const nestParts = nParts.map(p => ({ ...p, origW:p.w, origH:p.h, cutW:Math.max(1,p.w-(edgeBand*2)), cutH:Math.max(1,p.h-(edgeBand*2)) }));
+drawNestingMaxRects(nestParts);
+
+const cutM2 = nestParts.reduce((a,b)=>a+(b.cutW*b.cutH),0)/1e6;
+const hingeCount=4, miniCount=8, dowelCount=miniCount, pinCount=ShelfCount*4, bracketCount=2;
+const matCost=cutM2*priceTL;
+const ledCost = hasLED ? (inW/1000) * ledPriceTL : 0;
+const hardCost=(hingeCount*hingePriceTL)+(miniCount*miniPriceTL)+(50*pinPriceTL)+(DoorCount*handlePriceTL)+(bracketCount*bracketPriceTL)+ledCost;
+const totalTL = Math.round((matCost+hardCost)*(1+dom.Labor/100));
+
+document.getElementById('unitPriceDisplay').innerText = formatPrice(totalTL);
+document.getElementById('grandTotalDisplay').innerText = formatPrice(totalTL*dom.Count);
+
+const f3=v=>v.toFixed(3); let htmlW="";
+nestParts.forEach(p => { const hasBand=edgeBand>0; const cutLabel=hasBand?`${Math.round(p.cutH)}x${Math.round(p.cutW)}`:'-'; htmlW+=`<tr><td>${p.name}</td><td>1</td><td align="right">${Math.round(p.origH)}x${Math.round(p.origW)}</td><td align="right" style="color:${hasBand?'#b45309':'#999'}">${cutLabel}</td><td align="right">${f3(p.cutW*p.cutH/1e6)}</td></tr>`; });
+htmlW+=`<tr><td style="font-weight:700">${LANG==='en'?'TOTAL MDF':'TOPLAM MDF'}</td><td></td><td></td><td></td><td align="right" style="font-weight:700">${f3(cutM2)}</td></tr>`;
+document.getElementById('woodList').innerHTML = htmlW;
+
+let hardwareHTML = `
+<tr><td>${T('hinge')}</td><td align="right">${hingeCount} ${LANG==='en'?'pc':'ad'}</td></tr>
+<tr><td>${T('minifixBody')}</td><td align="right">${miniCount} ${LANG==='en'?'set':'tk'}</td></tr>
+<tr><td>${T('dowel')}</td><td align="right">${dowelCount} ${LANG==='en'?'pc':'ad'}</td></tr>
+<tr><td>${T('shelfPin')}</td><td align="right">${pinCount} ${LANG==='en'?'pc':'ad'}</td></tr>
+<tr><td>${T('bracket')}</td><td align="right">${bracketCount} ${LANG==='en'?'pc':'ad'}</td></tr>
+<tr><td>${T('handle')}</td><td align="right">${DoorCount} ${LANG==='en'?'pc':'ad'}</td></tr>`;
+if(hasLED) hardwareHTML += `<tr><td>${T('ledStrip')}</td><td align="right">${(inW/1000).toFixed(2)} m</td></tr>`;
+document.getElementById('hardwareList').innerHTML = hardwareHTML;
+
+lastGeom = { W, H, D_NET, THICKNESS, doorWidthEach, doorHeightReal, DoorCount, ShelfCount, shelfDepth, DOOR_GAP, backW, BACK_OFFSET, backH, BACK_THICKNESS, hasBack, hasLED, inW, totalCost:totalTL, grandTotal:totalTL*dom.Count, matCost, hardCost, laborPct:dom.Labor, numGrooves, numSlats, actualSlatW, fugaWidthVal, fugaDepthClamped, backPlateThick };
+draw2DViews(lastGeom);
+}
+
+// ============================================================
+// 2D TECHNICAL DRAWING - MATCHING 3D EXACTLY
+// ============================================================
+function createHatchPattern(ctx) {
+const p=document.createElement('canvas'); p.width=10; p.height=10; const pc=p.getContext('2d');
+pc.strokeStyle="#444"; pc.lineWidth=0.5; pc.beginPath(); pc.moveTo(0,10); pc.lineTo(10,0); pc.stroke();
+return ctx.createPattern(p,'repeat');
+}
+
+function drawDim(ctx, x1, y1, x2, y2, offset, text, vertical=false) {
+ctx.beginPath(); ctx.strokeStyle="#444"; ctx.lineWidth=0.8; ctx.fillStyle="#000"; ctx.font="500 10px Inter"; ctx.textAlign="center"; ctx.textBaseline="middle";
+if(vertical){ const dx=offset; ctx.moveTo(x1,y1); ctx.lineTo(x1+dx,y1); ctx.moveTo(x2,y2); ctx.lineTo(x2+dx,y2); ctx.moveTo(x1+dx-2,y1); ctx.lineTo(x2+dx-2,y2); ctx.moveTo(x1+dx-4,y1+4); ctx.lineTo(x1+dx-2,y1); ctx.lineTo(x1+dx,y1+4); ctx.moveTo(x2+dx-4,y2-4); ctx.lineTo(x2+dx-2,y2); ctx.lineTo(x2+dx,y2-4); const tx=x1+dx+10; ctx.save(); ctx.translate(tx,(y1+y2)/2); ctx.rotate(-Math.PI/2); ctx.fillText(text,0,0); ctx.restore(); }
+else { const dy=offset; ctx.moveTo(x1,y1); ctx.lineTo(x1,y1+dy); ctx.moveTo(x2,y2); ctx.lineTo(x2,y2+dy); ctx.moveTo(x1,y1+dy-2); ctx.lineTo(x2,y2+dy-2); ctx.moveTo(x1+4,y1+dy-4); ctx.lineTo(x1,y1+dy-2); ctx.lineTo(x1+4,y1+dy); ctx.moveTo(x2-4,y2+dy-4); ctx.lineTo(x2,y2+dy-2); ctx.lineTo(x2-4,y2+dy); ctx.fillText(text,(x1+x2)/2,y1+dy+10); }
+ctx.stroke();
+}
+
+const MAX_W_UI=1400, MAX_H_UI=1100, MAX_D_UI=700;
+
+function draw2DViews(G){
+const wrapper=document.getElementById('drawing-wrapper'); const cvs=document.getElementById('drawingCanvas');
+if(wrapper.classList.contains('strip')||wrapper.offsetParent===null) return;
+const dpr=window.devicePixelRatio||1; const wrapperW=wrapper.clientWidth; const margin=30; const drawAreaW=wrapperW-(margin*2); const sc=drawAreaW/MAX_W_UI;
+const oy_Front=50; const oy_Side=oy_Front+(MAX_H_UI*sc)+40; const oy_Plan=oy_Side+(MAX_H_UI*sc)+40; const oy_Sec=oy_Plan+(MAX_D_UI*sc)+60; const finalH=oy_Sec+(MAX_H_UI*sc)+80;
+cvs.width=wrapperW*dpr; cvs.height=finalH*dpr; cvs.style.width=wrapperW+'px'; cvs.style.height=finalH+'px';
+const ctx=cvs.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.translate(0.5,0.5); ctx.clearRect(0,0,wrapperW,finalH); ctx.fillStyle="#fff"; ctx.fillRect(0,0,wrapperW,finalH);
+const hatch=createHatchPattern(ctx); const ox=wrapperW/2; const totalH=G.H; const totalW=G.W; const vertOffset=(MAX_H_UI-totalH)*sc;
+const fy=oy_Front+vertOffset; const startX=ox-(totalW*sc/2);
+ctx.fillStyle="#000"; ctx.font="700 12px Inter"; ctx.textAlign="center"; ctx.fillText(T('frontView'),ox,oy_Front-20);
+
+// Front Body
+const bodyH=G.H*sc; ctx.fillStyle="#eee"; ctx.strokeStyle="#000"; ctx.lineWidth=1;
+ctx.strokeRect(startX,fy,totalW*sc,bodyH);
+
+const doorGap=(G.DOOR_GAP||2)*sc; const sDoorW=G.doorWidthEach*sc; const sDoorH=G.doorHeightReal*sc;
+
+// FRONT VIEW - TWO DOORS with grooves
+const dy=fy+doorGap; 
+const dxL = startX + doorGap; // left door x
+const dxR = startX + doorGap + sDoorW + doorGap; // right door x
+
+// Left door
+ctx.fillStyle="#fdfdfd"; ctx.fillRect(dxL,dy,sDoorW,sDoorH); ctx.strokeStyle="#000"; ctx.lineWidth=1; ctx.strokeRect(dxL,dy,sDoorW,sDoorH);
+// Right door
+ctx.fillStyle="#fdfdfd"; ctx.fillRect(dxR,dy,sDoorW,sDoorH); ctx.strokeStyle="#000"; ctx.lineWidth=1; ctx.strokeRect(dxR,dy,sDoorW,sDoorH);
+
+// Draw Grooves on both doors (vertical strips)
+if(G.numGrooves > 0) {
+    const sSlatW = G.actualSlatW * sc;
+    const sFugaW = G.fugaWidthVal * sc;
+    // Left door grooves
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx = dxL + (i+1) * sSlatW + i * sFugaW;
+        ctx.fillStyle = "#e0e0e0"; ctx.fillRect(gx, dy, sFugaW, sDoorH);
+        ctx.strokeStyle = "#aaa"; ctx.lineWidth = 0.5; ctx.strokeRect(gx, dy, sFugaW, sDoorH);
+    }
+    // Right door grooves
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx = dxR + (i+1) * sSlatW + i * sFugaW;
+        ctx.fillStyle = "#e0e0e0"; ctx.fillRect(gx, dy, sFugaW, sDoorH);
+        ctx.strokeStyle = "#aaa"; ctx.lineWidth = 0.5; ctx.strokeRect(gx, dy, sFugaW, sDoorH);
+    }
+}
+
+ctx.strokeStyle="#000"; ctx.lineWidth=1;
+
+const kulpW=8*sc; const kulpH=90*sc;
+const kulpY_front = dy + sDoorH - (HANDLE_TOP_OFFSET*sc) - kulpH;
+// Left door handle (on right side of left door)
+let hxL = dxL + sDoorW - 30*sc - kulpW;
+ctx.fillStyle="#333"; ctx.fillRect(hxL, kulpY_front, kulpW, kulpH);
+// Right door handle (on left side of right door)
+let hxR = dxR + 30*sc;
+ctx.fillStyle="#333"; ctx.fillRect(hxR, kulpY_front, kulpW, kulpH);
+
+// Opening Lines - Left door (opens left)
+ctx.beginPath(); ctx.strokeStyle="#ccc"; ctx.lineWidth=0.5; 
+const midY = dy + sDoorH/2;
+ctx.moveTo(dxL, dy); ctx.lineTo(dxL + sDoorW, midY); ctx.lineTo(dxL, dy + sDoorH);
+ctx.stroke();
+// Opening Lines - Right door (opens right)
+ctx.beginPath(); ctx.strokeStyle="#ccc"; ctx.lineWidth=0.5; 
+ctx.moveTo(dxR + sDoorW, dy); ctx.lineTo(dxR, midY); ctx.lineTo(dxR + sDoorW, dy + sDoorH);
+ctx.stroke();
+
+ctx.strokeStyle="#000"; ctx.lineWidth=1;
+const th=G.THICKNESS*sc;
+drawDim(ctx,startX,fy,startX,fy+bodyH,25,Math.round(totalH),true);
+drawDim(ctx,startX,fy+bodyH,startX+totalW*sc,fy+bodyH,25,Math.round(totalW));
+
+// Fuga info text on front view
+if(G.numGrooves > 0) {
+    ctx.fillStyle="#666"; ctx.font="400 8px Inter"; ctx.textAlign="left";
+    const infoText = `${G.numGrooves} fuga | ${LANG==='en'?'depth':'derinlik'}: ${G.fugaDepthClamped}mm | ${LANG==='en'?'width':'genişlik'}: ${G.fugaWidthVal}mm`;
+    ctx.fillText(infoText, dxL + 5, dy + sDoorH + 12);
+}
+
+// SIDE VIEW - Shows groove depth properly
+const sy=oy_Side+vertOffset; const boxD=G.D_NET*sc; const dTh=18*sc; const sideTotalD=boxD+dTh; const sideX=ox-(sideTotalD/2);
+ctx.fillStyle="#000"; ctx.font="700 12px Inter"; ctx.textAlign="center"; ctx.fillText(T('sideView'),ox,oy_Side-20);
+ctx.fillStyle="#fff"; ctx.strokeStyle="#000"; 
+ctx.fillRect(sideX,sy,boxD,bodyH); ctx.strokeRect(sideX,sy,boxD,bodyH);
+
+// Door side view: back plate + slat portion
+const sBackPlate = G.backPlateThick * sc;
+const sFugaDepth = G.fugaDepthClamped * sc;
+
+// Back plate (continuous)
+ctx.fillStyle="#fdfdfd";
+ctx.fillRect(sideX+boxD, sy+doorGap, sBackPlate, sDoorH);
+ctx.strokeStyle="#000"; ctx.lineWidth=0.8;
+ctx.strokeRect(sideX+boxD, sy+doorGap, sBackPlate, sDoorH);
+
+// Front slat portion (raised part)
+ctx.fillStyle="#f0f0f0";
+ctx.fillRect(sideX+boxD+sBackPlate, sy+doorGap, sFugaDepth, sDoorH);
+ctx.strokeStyle="#000"; ctx.lineWidth=0.8;
+ctx.strokeRect(sideX+boxD+sBackPlate, sy+doorGap, sFugaDepth, sDoorH);
+
+// Dimension: back plate thickness
+if(G.fugaDepthClamped > 2) {
+    ctx.fillStyle="#999"; ctx.font="400 7px Inter"; ctx.textAlign="center";
+    ctx.fillText(Math.round(G.backPlateThick), sideX+boxD+sBackPlate/2, sy+doorGap-5);
+    ctx.fillText(Math.round(G.fugaDepthClamped), sideX+boxD+sBackPlate+sFugaDepth/2, sy+doorGap-5);
+}
+
+const kulpH_side=90*sc; const kulpW_side=10*sc;
+const kulpY_side = sy + doorGap + sDoorH - (HANDLE_TOP_OFFSET*sc) - kulpH_side;
+ctx.fillStyle="#333"; ctx.fillRect(sideX+boxD+dTh,kulpY_side,kulpW_side,kulpH_side);
+
+drawDim(ctx,sideX+boxD+dTh,sy,sideX+boxD+dTh,sy+bodyH,25,Math.round(G.H),true);
+
+// PLAN SECTION - Shows groove depth from above
+ctx.fillStyle="#000"; ctx.font="700 12px Inter"; ctx.textAlign="center"; ctx.fillText(T('planSection'),ox,oy_Plan-20);
+ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+ctx.fillRect(startX,oy_Plan,th,boxD); ctx.strokeRect(startX,oy_Plan,th,boxD);
+ctx.fillRect(startX+totalW*sc-th,oy_Plan,th,boxD); ctx.strokeRect(startX+totalW*sc-th,oy_Plan,th,boxD);
+if(G.hasBack){ const backThSc=G.BACK_THICKNESS*sc; const offsetSc=G.BACK_OFFSET*sc; const grooveSc=8*sc; const backWSc=G.backW*sc; ctx.fillStyle="#555"; ctx.fillRect(startX+th-grooveSc,oy_Plan+offsetSc,backWSc,backThSc); }
+
+// DRAW BRACKETS IN PLAN (40x80)
+const brackW_sc = BRACKET_W * sc;
+const brackD_sc = BRACKET_D * sc;
+const brackY_Plan = oy_Plan + (G.hasBack ? (G.BACK_OFFSET+G.BACK_THICKNESS)*sc : 0);
+// Left Bracket
+ctx.fillStyle=hatch; ctx.strokeStyle="#445"; ctx.lineWidth=1;
+ctx.fillRect(startX+th, brackY_Plan, brackW_sc, brackD_sc);
+ctx.strokeRect(startX+th, brackY_Plan, brackW_sc, brackD_sc);
+// Right Bracket
+ctx.fillRect(startX+totalW*sc-th-brackW_sc, brackY_Plan, brackW_sc, brackD_sc);
+ctx.strokeRect(startX+totalW*sc-th-brackW_sc, brackY_Plan, brackW_sc, brackD_sc);
+
+if(G.hasLED) {
+    const ledZ_plan = oy_Plan + LED_BACK_INSET*sc;
+    const ledW_plan = LED_GROOVE_WIDTH*sc;
+    const ledX_plan = startX + th;
+    const ledLen_plan = totalW*sc - 2*th;
+    ctx.fillStyle="#ffe066"; ctx.globalAlpha=0.5;
+    ctx.fillRect(ledX_plan, ledZ_plan, ledLen_plan, ledW_plan);
+    ctx.globalAlpha=1.0;
+    ctx.strokeStyle="#cc9900"; ctx.lineWidth=0.8;
+    ctx.strokeRect(ledX_plan, ledZ_plan, ledLen_plan, ledW_plan);
+    ctx.fillStyle="#666"; ctx.font="400 8px Inter"; ctx.textAlign="center";
+    ctx.fillText("LED", ledX_plan + ledLen_plan/2, ledZ_plan + ledW_plan/2 + 3);
+}
+
+// Door plan view: two doors - back plate + slats with grooves visible
+const planDoorY = oy_Plan + boxD;
+const planDxL = dxL; // left door
+const planDxR = dxR; // right door
+
+// Left door back plate in plan
+ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+ctx.fillRect(planDxL, planDoorY, sDoorW, sBackPlate);
+ctx.strokeRect(planDxL, planDoorY, sDoorW, sBackPlate);
+// Right door back plate in plan
+ctx.fillRect(planDxR, planDoorY, sDoorW, sBackPlate);
+ctx.strokeRect(planDxR, planDoorY, sDoorW, sBackPlate);
+
+// Front slats in plan (showing groove gaps) - both doors
+if(G.numGrooves > 0) {
+    const sSlatW_plan = G.actualSlatW * sc;
+    const sFugaW_plan = G.fugaWidthVal * sc;
+    // Left door slats
+    for(let i = 0; i < G.numSlats; i++){
+        const sx_plan = planDxL + i * (sSlatW_plan + sFugaW_plan);
+        ctx.fillStyle=hatch;
+        ctx.fillRect(sx_plan, planDoorY + sBackPlate, sSlatW_plan, sFugaDepth);
+        ctx.strokeRect(sx_plan, planDoorY + sBackPlate, sSlatW_plan, sFugaDepth);
+    }
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx_plan = planDxL + (i+1) * sSlatW_plan + i * sFugaW_plan;
+        ctx.fillStyle="#e8e8e8";
+        ctx.fillRect(gx_plan, planDoorY + sBackPlate, sFugaW_plan, sFugaDepth);
+        ctx.strokeStyle="#aaa"; ctx.lineWidth=0.4;
+        ctx.strokeRect(gx_plan, planDoorY + sBackPlate, sFugaW_plan, sFugaDepth);
+    }
+    // Right door slats
+    for(let i = 0; i < G.numSlats; i++){
+        const sx_plan = planDxR + i * (sSlatW_plan + sFugaW_plan);
+        ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+        ctx.fillRect(sx_plan, planDoorY + sBackPlate, sSlatW_plan, sFugaDepth);
+        ctx.strokeRect(sx_plan, planDoorY + sBackPlate, sSlatW_plan, sFugaDepth);
+    }
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx_plan = planDxR + (i+1) * sSlatW_plan + i * sFugaW_plan;
+        ctx.fillStyle="#e8e8e8";
+        ctx.fillRect(gx_plan, planDoorY + sBackPlate, sFugaW_plan, sFugaDepth);
+        ctx.strokeStyle="#aaa"; ctx.lineWidth=0.4;
+        ctx.strokeRect(gx_plan, planDoorY + sBackPlate, sFugaW_plan, sFugaDepth);
+    }
+} else {
+    // No grooves - solid fronts
+    ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+    ctx.fillRect(planDxL, planDoorY + sBackPlate, sDoorW, sFugaDepth);
+    ctx.strokeRect(planDxL, planDoorY + sBackPlate, sDoorW, sFugaDepth);
+    ctx.fillRect(planDxR, planDoorY + sBackPlate, sDoorW, sFugaDepth);
+    ctx.strokeRect(planDxR, planDoorY + sBackPlate, sDoorW, sFugaDepth);
+}
+
+ctx.strokeStyle="#000"; ctx.lineWidth=1;
+drawDim(ctx,startX+totalW*sc+30,oy_Plan,startX+totalW*sc+30,oy_Plan+boxD+dTh,Math.round(G.D_NET+18),true);
+drawDim(ctx,startX,oy_Plan+boxD+dTh,startX+totalW*sc,oy_Plan+boxD+dTh,25,Math.round(totalW));
+
+// SECTION B-B - Shows groove depth from side
+const secy=oy_Sec+vertOffset; const secX=ox-(sideTotalD/2); ctx.fillStyle="#000"; ctx.font="700 12px Inter"; ctx.textAlign="center"; ctx.fillText(T('sectionBB'),ox,oy_Sec-20);
+ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+ctx.fillRect(secX,secy+bodyH-th,boxD,th); ctx.strokeRect(secX,secy+bodyH-th,boxD,th);
+ctx.fillRect(secX,secy,boxD,th); ctx.strokeRect(secX,secy,boxD,th);
+
+if(G.hasBack){ const backSecX=secX+(G.BACK_OFFSET*sc); const backThSc=G.BACK_THICKNESS*sc; ctx.fillStyle="#555"; ctx.fillRect(backSecX,secy+th-(8*sc),backThSc,G.backH*sc); }
+
+// DRAW BRACKET IN SECTION B-B
+// 8cm horizontal => Depth is 80mm. 4cm vertical => Height is 40mm.
+const brackH_sc = BRACKET_H * sc;
+const brackSecX = secX + (G.hasBack ? (G.BACK_OFFSET+G.BACK_THICKNESS)*sc : 0);
+ctx.fillStyle=hatch; ctx.strokeStyle="#445"; ctx.lineWidth=1;
+ctx.fillRect(brackSecX, secy+th, brackD_sc, brackH_sc);
+ctx.strokeRect(brackSecX, secy+th, brackD_sc, brackH_sc);
+// Cross to indicate section
+ctx.beginPath(); ctx.strokeStyle="#667"; ctx.lineWidth=0.5;
+ctx.moveTo(brackSecX, secy+th); ctx.lineTo(brackSecX+brackD_sc, secy+th+brackH_sc);
+ctx.moveTo(brackSecX+brackD_sc, secy+th); ctx.lineTo(brackSecX, secy+th+brackH_sc);
+ctx.stroke();
+
+if(G.hasLED) {
+    const ledSecX = secX + LED_BACK_INSET*sc;
+    const ledSecW = LED_GROOVE_WIDTH*sc;
+    const ledSecH = LED_GROOVE_DEPTH*sc;
+    ctx.fillStyle="#ffe066"; ctx.globalAlpha=0.5;
+    ctx.fillRect(ledSecX, secy+bodyH-ledSecH, ledSecW, ledSecH);
+    ctx.globalAlpha=1.0;
+    ctx.strokeStyle="#cc9900"; ctx.lineWidth=0.8;
+    ctx.strokeRect(ledSecX, secy+bodyH-ledSecH, ledSecW, ledSecH);
+    ctx.fillStyle="#666"; ctx.font="400 7px Inter"; ctx.textAlign="center";
+    ctx.fillText("LED", ledSecX + ledSecW/2, secy+bodyH - ledSecH/2 + 2);
+}
+
+const shelfStartX_draw=G.hasBack?(secX+(G.BACK_OFFSET*sc)+(G.BACK_THICKNESS*sc)):secX; const shelfDepthVisual=G.shelfDepth*sc;
+ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2; const innerH_Draw=bodyH-2*th; const shelfSpace=innerH_Draw/(G.ShelfCount+1);
+for(let i=1;i<=G.ShelfCount;i++){ const rY=secy+th+(i*shelfSpace); ctx.fillRect(shelfStartX_draw,rY,shelfDepthVisual,th); ctx.strokeRect(shelfStartX_draw,rY,shelfDepthVisual,th); ctx.beginPath(); ctx.arc(shelfStartX_draw+20*sc,rY+th+3*sc,2*sc,0,2*Math.PI); ctx.arc(shelfStartX_draw+shelfDepthVisual-20*sc,rY+th+3*sc,2*sc,0,2*Math.PI); ctx.fillStyle="#000"; ctx.fill(); ctx.fillStyle=hatch; }
+
+// Section B-B door: back plate + front slat with groove depth visible
+ctx.fillStyle=hatch; ctx.strokeStyle="#000"; ctx.lineWidth=1.2;
+// Back plate
+ctx.fillRect(secX+boxD, secy+doorGap*sc/(G.DOOR_GAP||2)*G.DOOR_GAP, sBackPlate, sDoorH);
+ctx.strokeRect(secX+boxD, secy+doorGap, sBackPlate, sDoorH);
+// Front slat portion
+ctx.fillRect(secX+boxD+sBackPlate, secy+doorGap, sFugaDepth, sDoorH);
+ctx.strokeRect(secX+boxD+sBackPlate, secy+doorGap, sFugaDepth, sDoorH);
+
+// Groove depth dimension on section
+if(G.fugaDepthClamped > 2 && sFugaDepth > 3) {
+    ctx.strokeStyle="#c00"; ctx.lineWidth=0.6;
+    const gdY = secy + doorGap + sDoorH - 15;
+    ctx.beginPath();
+    ctx.moveTo(secX+boxD, gdY); ctx.lineTo(secX+boxD+sBackPlate, gdY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(secX+boxD+sBackPlate, gdY); ctx.lineTo(secX+boxD+sBackPlate+sFugaDepth, gdY);
+    ctx.stroke();
+    // Depth label
+    ctx.fillStyle="#c00"; ctx.font="500 7px JetBrains Mono"; ctx.textAlign="center";
+    ctx.fillText(G.fugaDepthClamped+"", secX+boxD+sBackPlate+sFugaDepth/2, gdY-4);
+    ctx.fillText(G.backPlateThick+"", secX+boxD+sBackPlate/2, gdY-4);
+}
+
+const kulpY_sec = secy + doorGap + sDoorH - (HANDLE_TOP_OFFSET*sc) - kulpH_side;
+ctx.fillStyle="#333"; ctx.fillRect(secX+boxD+dTh,kulpY_sec,kulpW_side,kulpH_side);
+
+drawDim(ctx,secX+boxD+dTh,secy,secX+boxD+dTh,secy+bodyH,25,Math.round(G.H),true);
+drawDim(ctx,secX,secy+bodyH+20,secX+boxD+dTh,secy+bodyH+20,25,Math.round(G.D_NET+18));
+}
+
+// ============================================================
+// NESTING CANVAS DRAW
+// ============================================================
+function drawNestingMaxRects(allParts) {
+const SHEET_OFFSET = 5; const gap = KERF_MM; 
+const allowRotation = (NEST_MODE === 'auto');
+const errorOverlay = document.getElementById('nesting-error-overlay');
+errorOverlay.style.display = 'none';
+
+const groups = {}; allParts.forEach(p => { const t=p.thick||18; if(!groups[t]) groups[t]=[]; groups[t].push(p); });
+const finalSheets = [];
+
+for(const [thickVal, parts] of Object.entries(groups)){
+    const usableW = SHEET_W-(2*SHEET_OFFSET); const usableH = SHEET_H-(2*SHEET_OFFSET);
+    
+    for(let p of parts){ 
+        const pw=p.cutW+gap; const ph=p.cutH+gap; 
+        const fitNormally = (pw<=usableW && ph<=usableH);
+        const fitRotated = (ph<=usableW && pw<=usableH);
+        
+        if(!fitNormally && (!allowRotation || !fitRotated)) {
+            document.getElementById('nesting-error-desc').innerHTML = `${T('partName')}: <strong>${p.name}</strong> (${Math.round(p.cutW)}x${Math.round(p.cutH)} mm)<br>${T('usableArea')}: ${usableW}x${usableH} mm`;
+            document.getElementById('nesting-error-title').textContent = T('partDoesNotFit'); 
+            errorOverlay.style.display='block'; 
+            lastSheets=null; 
+            renderNestingCanvas(); 
+            return;
+        } 
+    }
+
+    const sheets = shelfNestPack(usableW, usableH, parts, gap, allowRotation);
+    
+    sheets.forEach((s, idx) => {
+        const adjustedRects = s.rects.map(r => ({
+            ...r,
+            x: SHEET_OFFSET + r.x,
+            y: SHEET_OFFSET + r.y
+        }));
+        finalSheets.push({id: idx + 1, thick: thickVal, rects: adjustedRects});
+    });
+}
+
+const totalSheetArea = finalSheets.length*(SHEET_W*SHEET_H)/1e6;
+const usedArea = allParts.reduce((a,b)=>a+(b.cutW*b.cutH),0)/1e6;
+const efficiency = totalSheetArea>0?(usedArea/totalSheetArea*100):0;
+
+document.getElementById('efficiencyPanel').innerHTML =
+`<span>${T('totalSheet')}: ${totalSheetArea.toFixed(2)} m²</span><span>${T('used')}: ${usedArea.toFixed(2)} m²</span><span>${T('efficiency')}: ${efficiency.toFixed(1)}%</span><span>${T('waste')}: ${(100-efficiency).toFixed(1)}%</span>`;
+
+lastSheets = { sheets: finalSheets, usedAreaM2: usedArea };
+document.getElementById('sheetCountBadge').innerText = `${finalSheets.length} ${T('sheet')}`;
+renderNestingCanvas();
+}
+
+function renderNestingCanvas(){
+const cv=document.getElementById('nestingCanvas'); const rect=cv.parentElement.getBoundingClientRect();
+const dpr=window.devicePixelRatio||1; cv.width=rect.width*dpr; cv.height=rect.height*dpr; cv.style.width=rect.width+'px'; cv.style.height=rect.height+'px';
+const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); const w=rect.width; const h=rect.height; ctx.clearRect(0,0,w,h);
+if(!lastSheets) return;
+const sheets=lastSheets.sheets; const totalSheetsW=sheets.length*(SHEET_W+100);
+const sc=Math.min((h-40)/SHEET_H,(w-20)/totalSheetsW); const sw=SHEET_W*sc; const sh=SHEET_H*sc;
+let ox=(w-(sheets.length*(sw+20)))/2;
+
+sheets.forEach((s,i)=>{
+ctx.fillStyle="#fefefe"; ctx.fillRect(ox,20,sw,sh); ctx.strokeStyle="#888"; ctx.lineWidth=0.8; ctx.strokeRect(ox,20,sw,sh);
+ctx.fillStyle="#555"; ctx.font="500 9px Inter"; ctx.textAlign="left"; ctx.fillText(`${T('sheetLabel')} ${i+1} (${s.thick}mm)`,ox,15);
+const offSc=5*sc; ctx.strokeStyle="#bbb"; ctx.lineWidth=0.4; ctx.setLineDash([2,2]); ctx.strokeRect(ox+offSc,20+offSc,sw-(2*offSc),sh-(2*offSc)); ctx.setLineDash([]);
+s.rects.forEach(r=>{
+const drawX=ox+r.x*sc; const drawY=20+r.y*sc; const drawW=r.w*sc; const drawH=r.h*sc;
+ctx.fillStyle="#f5f5f5"; ctx.fillRect(drawX,drawY,drawW,drawH); ctx.strokeStyle="#333"; ctx.lineWidth=0.3; ctx.strokeRect(drawX,drawY,drawW,drawH);
+if(drawW>14&&drawH>10){ ctx.fillStyle="#222"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="500 9px JetBrains Mono";
+let label=r.short; if(r.rotated) label+=" ↻"; ctx.fillText(label,drawX+drawW/2,drawY+drawH/2-5);
+if(drawW>40&&drawH>25){ ctx.font="400 8px JetBrains Mono"; ctx.fillStyle="#777"; ctx.fillText(`${Math.round(r.w)}×${Math.round(r.h)}`,drawX+drawW/2,drawY+drawH/2+7); } }
+}); ox+=sw+20; });
+}
+
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+function animate(){
+requestAnimationFrame(animate);
+if(idleActive){ const t=performance.now()*0.001-(idleStart*0.001); cabinet.rotation.y=Math.sin(t*0.5)*0.15; updateSystem(); }
+controls.update(); renderer.render(scene,camera); updateGizmo();
+}
+initGizmo(); animate();
+
+setTimeout(()=>{ document.getElementById('costInputsWrapper').style.maxHeight = document.getElementById('costInputsWrapper').scrollHeight+'px'; },100);
+
+document.getElementById('drawingToggle').onclick = function(){ const p=document.getElementById('drawing-wrapper'); p.classList.toggle('strip'); this.textContent=p.classList.contains('strip')?'▢':'✕'; this.style.left=p.classList.contains('strip')?'8px':'20%'; if(!p.classList.contains('strip')) setTimeout(()=>draw2DViews(lastGeom),300); };
+
+window.addEventListener('resize', ()=>{
+cameraPersp.aspect=container.clientWidth/container.clientHeight; cameraPersp.updateProjectionMatrix();
+const a=container.clientWidth/container.clientHeight; cameraOrtho.left=-1200*a; cameraOrtho.right=1200*a; cameraOrtho.top=1200; cameraOrtho.bottom=-1200; cameraOrtho.updateProjectionMatrix();
+renderer.setSize(container.clientWidth,container.clientHeight); renderNestingCanvas(); draw2DViews(lastGeom);
+});
+
+
+// ============================================================
+// DXF EXPORT - AC1009 (R12)
+// ============================================================
+function trFix(str) {
+    if(!str) return "";
+    return str.replace(/Ğ/g,"G").replace(/ğ/g,"g").replace(/Ü/g,"U").replace(/ü/g,"u").replace(/Ş/g,"S").replace(/ş/g,"s").replace(/İ/g,"I").replace(/ı/g,"i").replace(/Ö/g,"O").replace(/ö/g,"o").replace(/Ç/g,"C").replace(/ç/g,"c");
+}
+
+function dxfLine(x1,y1,x2,y2,layer) {
+    return `  0\nLINE\n  8\n${layer}\n 10\n${x1.toFixed(4)}\n 20\n${y1.toFixed(4)}\n 30\n0.0\n 11\n${x2.toFixed(4)}\n 21\n${y2.toFixed(4)}\n 31\n0.0\n`;
+}
+
+function dxfRect(x,y,w,h,layer) {
+    let s = "";
+    s += dxfLine(x, y, x+w, y, layer);
+    s += dxfLine(x+w, y, x+w, y+h, layer);
+    s += dxfLine(x+w, y+h, x, y+h, layer);
+    s += dxfLine(x, y+h, x, y, layer);
+    return s;
+}
+
+function dxfText(x,y,text,height,layer,rotation) {
+    let s = `  0\nTEXT\n  8\n${layer}\n 10\n${x.toFixed(4)}\n 20\n${y.toFixed(4)}\n 30\n0.0\n 40\n${height.toFixed(2)}\n  1\n${text}\n 72\n1\n 11\n${x.toFixed(4)}\n 21\n${y.toFixed(4)}\n 31\n0.0\n`;
+    if(rotation) s += ` 50\n${rotation}\n`;
+    return s;
+}
+function dxfDim(x1,y1,x2,y2,text,offset) {
+    let s = ""; const isVert = Math.abs(x1-x2)<0.1;
+    if(isVert){ const lx=x1+offset; s+=dxfLine(x1,y1,lx,y1,"DIM"); s+=dxfLine(x2,y2,lx,y2,"DIM"); s+=dxfLine(lx,y1,lx,y2,"DIM"); s+=dxfText(lx+8,(y1+y2)/2,text+"",12,"DIM_TEXT",90); }
+    else { const ly=y1+offset; s+=dxfLine(x1,y1,x1,ly,"DIM"); s+=dxfLine(x2,y2,x2,ly,"DIM"); s+=dxfLine(x1,ly,x2,ly,"DIM"); s+=dxfText((x1+x2)/2,ly+5,text+"",12,"DIM_TEXT"); }
+    return s;
+}
+
+function createDXFContent(entities) {
+    let dxf = "";
+    dxf += "  0\nSECTION\n  2\nHEADER\n";
+    dxf += "  9\n$ACADVER\n  1\nAC1009\n"; 
+    dxf += "  0\nENDSEC\n";
+    
+    dxf += "  0\nSECTION\n  2\nTABLES\n";
+    dxf += "  0\nTABLE\n  2\nLAYER\n 70\n10\n";
+    const layers = [
+        {name:"0", color:7}, {name:"OBJECT", color:7}, {name:"DOOR", color:3},
+        {name:"HARDWARE", color:5}, {name:"DIM", color:1}, {name:"DIM_TEXT", color:1},
+        {name:"TEXT", color:7}, {name:"SECTION", color:4}, {name:"OPENING_LINES", color:8},
+        {name:"SHEET_BOUNDS", color:7}, {name:"OFFSET_LINE", color:8},
+        {name:"CUT_LINES", color:1}, {name:"LABELS", color:3}, {name:"TEXT_INFO", color:5},
+        {name:"LED", color:2}, {name:"GROOVE", color:6}
+    ];
+    layers.forEach(l => {
+        dxf += `  0\nLAYER\n  2\n${l.name}\n 70\n0\n 62\n${l.color}\n  6\nCONTINUOUS\n`;
+    });
+    dxf += "  0\nENDTAB\n";
+    dxf += "  0\nENDSEC\n";
+    
+    dxf += "  0\nSECTION\n  2\nENTITIES\n";
+    dxf += entities;
+    dxf += "  0\nENDSEC\n";
+    dxf += "  0\nEOF\n";
+    return dxf;
+}
+
+function downloadDXF(content, filename) {
+    const blob = new Blob([content], {type:'application/dxf'});
+    const link = document.createElement('a'); link.href=URL.createObjectURL(blob); link.download=filename; link.click();
+}
+
+function exportTechnicalDXF() {
+if(!lastGeom) return;
+const G=lastGeom; let d=""; const GAP_VIEW=500;
+const totalW=G.W; const totalH=G.H;
+const doorGap=G.DOOR_GAP||2; const sDoorW=G.doorWidthEach; const sDoorH=G.doorHeightReal;
+const boxD=G.D_NET; const dTh=18; const th=G.THICKNESS;
+
+// FRONT VIEW
+d+=dxfRect(0,0,totalW,G.H,"OBJECT");
+const dy=doorGap; const dxL = doorGap; const dxR = doorGap + sDoorW + doorGap;
+d+=dxfRect(dxL,dy,sDoorW,sDoorH,"DOOR"); 
+d+=dxfRect(dxR,dy,sDoorW,sDoorH,"DOOR"); 
+
+// Front view grooves - both doors
+if(G.numGrooves > 0) {
+    for(let i = 0; i < G.numGrooves; i++){
+        const gxL = dxL + (i+1) * G.actualSlatW + i * G.fugaWidthVal;
+        d+=dxfRect(gxL, dy, G.fugaWidthVal, sDoorH, "GROOVE");
+        const gxR = dxR + (i+1) * G.actualSlatW + i * G.fugaWidthVal;
+        d+=dxfRect(gxR, dy, G.fugaWidthVal, sDoorH, "GROOVE");
+    }
+}
+
+const kulpW=10; const kulpH=120; const handleY=dy+HANDLE_TOP_OFFSET;
+// Left door handle (right side)
+let hxL = dxL+sDoorW-30-kulpW;
+d+=dxfRect(hxL,handleY,kulpW,kulpH,"HARDWARE"); 
+// Right door handle (left side)
+let hxR = dxR+30;
+d+=dxfRect(hxR,handleY,kulpW,kulpH,"HARDWARE"); 
+
+const midY=dy+sDoorH/2;
+// Left door opening lines
+d+=dxfLine(dxL,dy,dxL+sDoorW,midY,"OPENING_LINES");
+d+=dxfLine(dxL,dy+sDoorH,dxL+sDoorW,midY,"OPENING_LINES");
+// Right door opening lines
+d+=dxfLine(dxR+sDoorW,dy,dxR,midY,"OPENING_LINES");
+d+=dxfLine(dxR+sDoorW,dy+sDoorH,dxR,midY,"OPENING_LINES");
+
+d+=dxfText(totalW/2,-100,trFix(T('frontView')),20,"TEXT");
+d+=dxfDim(0,0,0,totalH,Math.round(totalH),-50);
+d+=dxfDim(0,totalH+50,totalW,totalH+50,Math.round(totalW),20);
+
+// SIDE VIEW
+const oxS=totalW+GAP_VIEW;
+d+=dxfRect(oxS,0,boxD,G.H,"OBJECT");
+// Door side: back plate + front portion
+d+=dxfRect(oxS+boxD, doorGap, G.backPlateThick, sDoorH, "DOOR");
+d+=dxfRect(oxS+boxD+G.backPlateThick, doorGap, G.fugaDepthClamped, sDoorH, "DOOR");
+
+const handleY_side = doorGap + HANDLE_TOP_OFFSET;
+d+=dxfRect(oxS+boxD+dTh,handleY_side,10,120,"HARDWARE");
+d+=dxfText(oxS+boxD/2,-100,trFix(T('sideView')),20,"TEXT");
+d+=dxfDim(oxS+boxD+dTh,0,oxS+boxD+dTh,totalH,Math.round(totalH),50);
+d+=dxfDim(oxS,-50,oxS+boxD+dTh,-50,Math.round(boxD+dTh),-20);
+
+// Groove depth dimension
+d+=dxfText(oxS+boxD+G.backPlateThick+G.fugaDepthClamped/2, doorGap-15, G.fugaDepthClamped+"mm", 10, "GROOVE");
+
+// PLAN
+const oyP=-(boxD+GAP_VIEW);
+d+=dxfRect(0,oyP,th,boxD,"SECTION"); d+=dxfRect(totalW-th,oyP,th,boxD,"SECTION");
+if(G.hasBack){d+=dxfRect(th-8,oyP+G.BACK_OFFSET,G.backW,G.BACK_THICKNESS,"SECTION");}
+
+// BRACKETS IN PLAN
+const brackY_Plan = oyP + G.BACK_OFFSET + G.BACK_THICKNESS;
+d+=dxfRect(th, brackY_Plan, BRACKET_W, BRACKET_D, "HARDWARE");
+d+=dxfRect(totalW-th-BRACKET_W, brackY_Plan, BRACKET_W, BRACKET_D, "HARDWARE");
+
+if(G.hasLED){
+    const ledPlanY = oyP + LED_BACK_INSET;
+    const ledPlanW = LED_GROOVE_WIDTH;
+    const ledPlanX = th;
+    const ledPlanLen = totalW - 2*th;
+    d+=dxfRect(ledPlanX, ledPlanY, ledPlanLen, ledPlanW, "LED");
+}
+
+// Door plan: two doors - back plate + slats with grooves
+d+=dxfRect(dxL, oyP+boxD, sDoorW, G.backPlateThick, "DOOR");
+d+=dxfRect(dxR, oyP+boxD, sDoorW, G.backPlateThick, "DOOR");
+if(G.numGrooves > 0) {
+    // Left door slats and grooves
+    for(let i = 0; i < G.numSlats; i++){
+        const sx = dxL + i * (G.actualSlatW + G.fugaWidthVal);
+        d+=dxfRect(sx, oyP+boxD+G.backPlateThick, G.actualSlatW, G.fugaDepthClamped, "DOOR");
+    }
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx = dxL + (i+1)*G.actualSlatW + i*G.fugaWidthVal;
+        d+=dxfRect(gx, oyP+boxD+G.backPlateThick, G.fugaWidthVal, G.fugaDepthClamped, "GROOVE");
+    }
+    // Right door slats and grooves
+    for(let i = 0; i < G.numSlats; i++){
+        const sx = dxR + i * (G.actualSlatW + G.fugaWidthVal);
+        d+=dxfRect(sx, oyP+boxD+G.backPlateThick, G.actualSlatW, G.fugaDepthClamped, "DOOR");
+    }
+    for(let i = 0; i < G.numGrooves; i++){
+        const gx = dxR + (i+1)*G.actualSlatW + i*G.fugaWidthVal;
+        d+=dxfRect(gx, oyP+boxD+G.backPlateThick, G.fugaWidthVal, G.fugaDepthClamped, "GROOVE");
+    }
+} else {
+    d+=dxfRect(dxL, oyP+boxD+G.backPlateThick, sDoorW, G.fugaDepthClamped, "DOOR");
+    d+=dxfRect(dxR, oyP+boxD+G.backPlateThick, sDoorW, G.fugaDepthClamped, "DOOR");
+}
+
+d+=dxfText(totalW/2,oyP-100,trFix(T('planSection')),20,"TEXT");
+d+=dxfDim(totalW+20,oyP,totalW+20,oyP+boxD+dTh,Math.round(boxD+dTh),20);
+
+// SECTION B-B
+const oxSec=oxS+boxD+GAP_VIEW;
+d+=dxfRect(oxSec,0,boxD,th,"SECTION");
+d+=dxfRect(oxSec,G.H-th,boxD,th,"SECTION");
+if(G.hasBack){d+=dxfRect(oxSec+G.BACK_OFFSET,th-8,G.BACK_THICKNESS,G.backH,"SECTION");}
+
+// BRACKET IN SECTION (80x40)
+d+=dxfRect(oxSec+G.BACK_OFFSET+G.BACK_THICKNESS, G.H-th-BRACKET_H, BRACKET_D, BRACKET_H, "HARDWARE");
+
+if(G.hasLED){
+    const ledSecX_dxf = oxSec + LED_BACK_INSET;
+    const ledSecW_dxf = LED_GROOVE_WIDTH;
+    const ledSecH_dxf = LED_GROOVE_DEPTH;
+    d+=dxfRect(ledSecX_dxf, 0, ledSecW_dxf, ledSecH_dxf, "LED");
+}
+
+const shelfDepth_=G.shelfDepth; const innerH_sec=G.H-2*th; const shelfSpace_=innerH_sec/(G.ShelfCount+1);
+const shelfStartX_=G.hasBack?(oxSec+G.BACK_OFFSET+G.BACK_THICKNESS):oxSec;
+for(let i=1;i<=G.ShelfCount;i++){
+    d+=dxfRect(shelfStartX_,th+(i*shelfSpace_),shelfDepth_,th,"SECTION");
+}
+d+=dxfRect(oxSec+boxD, doorGap, G.backPlateThick, sDoorH, "DOOR");
+d+=dxfRect(oxSec+boxD+G.backPlateThick, doorGap, G.fugaDepthClamped, sDoorH, "DOOR");
+
+const handleY_sec = doorGap + HANDLE_TOP_OFFSET;
+d+=dxfRect(oxSec+boxD+dTh,handleY_sec,10,120,"HARDWARE");
+d+=dxfText(oxSec+boxD/2,-100,trFix(T('sectionBB')),20,"TEXT");
+d+=dxfDim(oxSec+boxD+dTh,0,oxSec+boxD+dTh,totalH,Math.round(totalH),50);
+
+downloadDXF(createDXFContent(d), "Teknik_Cizim.dxf");
+}
+
+function exportNestingDXF() {
+if(!lastSheets) return alert("No nesting data!");
+const sheets=lastSheets.sheets; const edgeBandVal=parseFloat(document.getElementById('edgeBandMM').value)||0;
+let d=""; let offsetX=0; const sheetGap=500;
+sheets.forEach((s,idx)=>{
+d+=dxfRect(offsetX,0,SHEET_W,SHEET_H,"SHEET_BOUNDS");
+d+=dxfText(offsetX+50,SHEET_H+50,`${trFix(T('sheetLabel'))} ${idx+1} (${s.thick}mm)`,50,"TEXT");
+if(edgeBandVal>0) d+=dxfText(offsetX+50,SHEET_H+120,`Edge Band: ${edgeBandVal}mm`,40,"TEXT_INFO");
+d+=dxfRect(offsetX+5,5,SHEET_W-10,SHEET_H-10,"OFFSET_LINE");
+s.rects.forEach(r=>{
+const rx=offsetX+r.x; const ry=SHEET_H-r.y-r.h;
+d+=dxfRect(rx,ry,r.w,r.h,"CUT_LINES");
+const cx=rx+r.w/2; const cy=ry+r.h/2;
+const clampedSize=Math.max(12,Math.min(30,Math.min(r.w,r.h)*0.06));
+d+=dxfText(cx,cy+clampedSize*0.5,trFix(r.short),clampedSize,"LABELS");
+d+=dxfText(cx,cy-clampedSize*0.8,`${Math.round(r.w)}x${Math.round(r.h)}`,clampedSize*0.7,"LABELS");
+if(r.rotated) d+=dxfText(cx,cy-clampedSize*2,"(R)",clampedSize*0.6,"LABELS");
+}); offsetX+=SHEET_W+sheetGap; });
+downloadDXF(createDXFContent(d), "Kesim_Semasi.dxf");
+}
+
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+function pdfPrice(valStr) {
+    return valStr.replace(/₺/g,'TL').replace(/\$/g,'USD').replace(/€/g,'EUR');
+}
+
+function addWatermark(doc) {
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let i=1;i<=totalPages;i++){
+        doc.setPage(i);
+        doc.saveGraphicsState();
+        doc.setGState(new doc.GState({opacity:0.06}));
+        doc.setTextColor(100,100,100); doc.setFontSize(30); doc.setFont("helvetica","bold");
+        for(let y=60;y<280;y+=70) for(let x=30;x<200;x+=90) doc.text("TINNISTUDIO 5D",x,y,{angle:45,align:"center"});
+        doc.restoreGraphicsState();
+    }
+}
+
+function addPageFooter(doc, pageNum, totalPages) {
+    const pw = doc.internal.pageSize.getWidth();
+    const ph = doc.internal.pageSize.getHeight();
+    doc.setDrawColor(200,200,200); doc.setLineWidth(0.3);
+    doc.line(15, ph-15, pw-15, ph-15);
+    doc.setFontSize(7); doc.setFont("helvetica","normal"); doc.setTextColor(150,150,150);
+    doc.text("TINNISTUDIO 5D", 15, ph-10);
+    doc.text(`${pageNum} / ${totalPages}`, pw-15, ph-10, {align:"right"});
+    const now = new Date();
+    doc.text(now.toLocaleDateString('tr-TR') + " " + now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}), pw/2, ph-10, {align:"center"});
+}
+
+async function exportPDF() {
+    if(!lastGeom || !lastSheets) return alert("Veri yok!");
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const pw = doc.internal.pageSize.getWidth();
+    const ph = doc.internal.pageSize.getHeight();
+    const margin = 15;
+    const contentW = pw - (margin*2);
+    
+    renderer.render(scene,camera);
+    const imgData = renderer.domElement.toDataURL('image/jpeg',0.85);
+    
+    doc.setFillColor(20,20,20); doc.rect(0,0,pw,18,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(14); doc.setFont("helvetica","bold");
+    doc.text("MODUL RAPORU",margin,12);
+    doc.setFontSize(8); doc.setFont("helvetica","normal");
+    doc.text("TINNISTUDIO 5D",pw-margin,12,{align:"right"});
+    
+    const canvasAspect = renderer.domElement.width / renderer.domElement.height;
+    const imgW = contentW;
+    const imgH = Math.min(imgW / canvasAspect, 100);
+    doc.addImage(imgData,'JPEG',margin,24,imgW,imgH);
+    
+    let y = 24 + imgH + 8;
+    
+    doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(0,0,0);
+    const G = lastGeom;
+    doc.text(`Boyutlar: ${G.W} x ${G.H} x ${G.D_NET+18} mm  |  Modul Adedi: ${document.getElementById('inpModuleCount').value}`, margin, y);
+    y += 5;
+    doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
+    doc.text(`Fuga: ${G.numGrooves} adet | Derinlik: ${G.fugaDepthClamped}mm | Genislik: ${G.fugaWidthVal}mm | Aralik: ~${Math.round(G.actualSlatW)}mm`, margin, y);
+    y += 8;
+    
+    doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(0,0,0);
+    doc.text(trFix("FIYAT ANALIZI"), margin, y); y += 5;
+    
+    const laborVal = G.laborPct||0;
+    const rawTotal = G.matCost + G.hardCost;
+    
+    doc.autoTable({
+        body: [
+            [trFix("MDF Maliyeti"), pdfPrice(formatPrice(G.matCost))],
+            [trFix("Hirdavat Maliyeti"), pdfPrice(formatPrice(G.hardCost))],
+            [trFix("Iscilik (%"+laborVal+")"), pdfPrice(formatPrice(rawTotal*(laborVal/100)))],
+            [trFix("1 Modul Birim Fiyati"), pdfPrice(formatPrice(G.totalCost))]
+        ],
+        startY: y, theme:'plain', margin:{left:margin,right:margin},
+        styles:{fontSize:9,cellPadding:{top:2,bottom:2,left:4,right:4},lineWidth:0.2,lineColor:[200,200,200]},
+        columnStyles:{0:{fontStyle:'bold',cellWidth:100},1:{halign:'right'}},
+        didParseCell: function(data){if(data.row.index===3){data.cell.styles.fillColor=[240,240,240];data.cell.styles.fontStyle='bold';}}
+    });
+    
+    y = doc.lastAutoTable.finalY + 8;
+    
+    doc.setFillColor(20,20,20); doc.roundedRect(margin,y,contentW,18,2,2,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont("helvetica","bold");
+    doc.text(trFix(T('grandTotal')),margin+6,y+11);
+    doc.setFontSize(16);
+    doc.text(pdfPrice(formatPrice(G.grandTotal)),pw-margin-6,y+12,{align:'right'});
+    
+    doc.addPage();
+    doc.setFillColor(20,20,20); doc.rect(0,0,pw,12,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont("helvetica","bold");
+    doc.text(trFix(T('partsList')),margin,8);
+    
+    const woodRows = [];
+    document.querySelectorAll('#woodList tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if(tds.length===5) woodRows.push([trFix(tds[0].innerText),tds[1].innerText,tds[2].innerText,tds[3].innerText,tds[4].innerText]);
+    });
+    
+    doc.autoTable({
+        head:[[trFix(T('thPart')),trFix(T('thQty')),trFix(T('thSize')),trFix(T('thCut')),trFix(T('thArea'))]],
+        body:woodRows, startY:18, theme:'striped', margin:{left:margin,right:margin},
+        headStyles:{fillColor:[40,40,40],fontSize:8,cellPadding:2},
+        styles:{fontSize:8,cellPadding:{top:1.5,bottom:1.5,left:3,right:3},lineWidth:0.15,lineColor:[220,220,220]},
+        columnStyles:{1:{halign:'center'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}}
+    });
+    
+    let fy2 = doc.lastAutoTable.finalY + 10;
+    doc.setTextColor(0,0,0); doc.setFontSize(11); doc.setFont("helvetica","bold");
+    doc.text(trFix(T('hardware')),margin,fy2); fy2+=4;
+    
+    const hardRows = [];
+    document.querySelectorAll('#hardwareList tr').forEach(tr => { const tds=tr.querySelectorAll('td'); hardRows.push([trFix(tds[0].innerText),trFix(tds[1].innerText)]); });
+    
+    doc.autoTable({
+        head:[[trFix(T('thType')),trFix(T('thQtySize'))]],
+        body:hardRows, startY:fy2, theme:'striped', margin:{left:margin,right:margin},
+        headStyles:{fillColor:[40,40,40],fontSize:8,cellPadding:2},
+        styles:{fontSize:8,cellPadding:{top:1.5,bottom:1.5,left:3,right:3},lineWidth:0.15,lineColor:[220,220,220]},
+        columnStyles:{1:{halign:'right'}}
+    });
+    
+    const sheets = lastSheets.sheets;
+    
+    sheets.forEach((s,i)=>{
+        doc.addPage();
+        
+        doc.setFillColor(20,20,20); doc.rect(0,0,pw,12,'F');
+        doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont("helvetica","bold");
+        doc.text(`${trFix(T('sheetLabel'))} ${i+1} / ${sheets.length}  (${s.thick}mm)`,margin,8);
+        doc.text(`${SHEET_W/10} x ${SHEET_H/10} cm`,pw-margin,8,{align:'right'});
+        
+        const drawAreaW = contentW;
+        const drawAreaH = ph - 40;
+        const sheetAspect = SHEET_W / SHEET_H;
+        const areaAspect = drawAreaW / drawAreaH;
+        
+        let drawW, drawH;
+        if(sheetAspect > areaAspect) { drawW = drawAreaW; drawH = drawW / sheetAspect; }
+        else { drawH = drawAreaH; drawW = drawH * sheetAspect; }
+        
+        const ox = margin + (drawAreaW - drawW)/2;
+        const oy = 18 + (drawAreaH - drawH)/2;
+        const sc = drawW / SHEET_W;
+        
+        doc.setFillColor(252,252,252); doc.rect(ox,oy,drawW,drawH,'F');
+        doc.setDrawColor(120,120,120); doc.setLineWidth(0.3); doc.rect(ox,oy,drawW,drawH,'S');
+        
+        const offPx = 5*sc;
+        doc.setDrawColor(180,180,180); doc.setLineWidth(0.15); doc.setLineDashPattern([1,1],0);
+        doc.rect(ox+offPx,oy+offPx,drawW-2*offPx,drawH-2*offPx,'S');
+        doc.setLineDashPattern([],0);
+        
+        s.rects.forEach(r=>{
+            const rx = ox + r.x*sc;
+            const ry = oy + r.y*sc;
+            const rw = r.w*sc;
+            const rh = r.h*sc;
+            
+            doc.setFillColor(242,242,242); doc.setDrawColor(60,60,60); doc.setLineWidth(0.2);
+            doc.rect(rx,ry,rw,rh,'FD');
+            
+            const cx = rx + rw/2; const cy = ry + rh/2;
+            if(rw > 8 && rh > 6){
+                doc.setTextColor(30,30,30); doc.setFontSize(Math.max(5,Math.min(9,Math.min(rw,rh)*0.12)));
+                doc.setFont("helvetica","bold");
+                let lbl = trFix(r.short); if(r.rotated) lbl+=" (R)";
+                doc.text(lbl,cx,cy-1,{align:'center'});
+                
+                doc.setFontSize(Math.max(4,Math.min(7,Math.min(rw,rh)*0.09)));
+                doc.setFont("helvetica","normal"); doc.setTextColor(100,100,100);
+                doc.text(`${Math.round(r.w)}x${Math.round(r.h)}`,cx,cy+3,{align:'center'});
+            }
+        });
+    });
+    
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let i=1;i<=totalPages;i++){ doc.setPage(i); addPageFooter(doc,i,totalPages); }
+    
+    addWatermark(doc);
+    doc.save("Tinnistudio_Modul_Raporu.pdf");
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateSystem();
+</script>
+</body>
+</html>
