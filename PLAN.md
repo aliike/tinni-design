@@ -209,7 +209,7 @@ tinni-studio/
 - [x] `stores/nesting-store.ts` — sheetSize, kerf, grainMode, edgeBandMode, separateDoorsMode
 - [x] `stores/cost-store.ts` — currency, usdRate, eurRate
 - [x] `stores/ui-store.ts` — sidebarOpen, language, activeTab, propertiesPanelOpen
-- [ ] `tests/unit/editor-store.test.ts`
+- [x] `tests/unit/editor-store.test.ts` (7 test)
 
 **Doğrulama:** `pnpm test` tüm testler yeşil. Undo/redo fonksiyonel.
 
