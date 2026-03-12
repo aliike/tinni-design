@@ -1,9 +1,12 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import LeftSidebar from '@/components/layout/LeftSidebar';
 import RightSidebar from '@/components/layout/RightSidebar';
 import TopBar from '@/components/layout/TopBar';
 import BottomPanel from '@/components/layout/BottomPanel';
+
+const Viewport = dynamic(() => import('@/components/editor/Viewport'), { ssr: false });
 
 export default function EditorPage() {
   return (
@@ -16,10 +19,7 @@ export default function EditorPage() {
         {/* Viewport alanı (%60) */}
         <div className="h-[60%] relative bg-[#fdfdfd]">
           <TopBar />
-          {/* 3D Canvas buraya gelecek */}
-          <div className="w-full h-full flex items-center justify-center text-[10px] text-[#ccc] font-mono">
-            3D VIEWPORT
-          </div>
+          <Viewport />
         </div>
 
         {/* Alt panel (%40) */}
