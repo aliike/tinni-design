@@ -218,17 +218,17 @@ tinni-studio/
 ### FAZ 4: UI Bileşenleri — Layout (~2,500 token)
 > Amaç: Ana sayfa düzenini React component'lere çevir
 
-- [ ] Tailwind config (renkler, fontlar)
-- [ ] `app/editor/page.tsx` — Editör sayfası
-- [ ] `components/layout/LeftSidebar.tsx` — Kütüphane paneli (açılır/kapanır)
-- [ ] `components/layout/RightSidebar.tsx` — Özellikler + maliyet + export
-- [ ] `components/layout/BottomPanel.tsx` — Nesting + BOM tabloları
-- [ ] `components/layout/TopBar.tsx` — Logo, butonlar
-- [ ] `components/ui/Slider.tsx`, `Modal.tsx`, `Panel.tsx`
-- [ ] `components/editor/ModuleLibrary.tsx` — Kütüphane kartları
-- [ ] `components/editor/PropertiesPanel.tsx` — Modül kontrolleri
-- [ ] `components/nesting/NestingView.tsx` — Nesting kontrolleri (canvas boş)
-- [ ] `components/cost/BOMView.tsx` — BOM + aksesuar tabloları (veri boş)
+- [x] Tailwind config (renkler, fontlar)
+- [x] `app/editor/page.tsx` — Editör sayfası
+- [x] `components/layout/LeftSidebar.tsx` — Kütüphane paneli (açılır/kapanır)
+- [x] `components/layout/RightSidebar.tsx` — Özellikler + maliyet + export
+- [x] `components/layout/BottomPanel.tsx` — Nesting + BOM tabloları
+- [x] `components/layout/TopBar.tsx` — Logo, butonlar
+- [x] `components/ui/Slider.tsx`, `Modal.tsx`, `Panel.tsx`
+- [x] `components/editor/ModuleLibrary.tsx` — Kütüphane kartları
+- [x] `components/editor/PropertiesPanel.tsx` — Modül kontrolleri
+- [x] `components/nesting/NestingView.tsx` — Nesting kontrolleri (canvas boş)
+- [x] `components/cost/BOMView.tsx` — BOM + aksesuar tabloları (veri boş)
 - [ ] `components/cost/CostSummary.tsx` — Maliyet gösterimi
 - [ ] `components/export/ExportPanel.tsx` — Export butonları
 
