@@ -25,13 +25,13 @@
 > Amaç: Altyapı kurulumu, hiçbir fonksiyonalite değişikliği yok
 
 **Görevler:**
-- [ ] Next.js 14 projesi oluştur (TypeScript, Tailwind, App Router)
-- [ ] Dizin yapısını kur (aşağıdaki mimari)
-- [ ] Temel konfigürasyon dosyaları (tsconfig, tailwind, eslint)
-- [ ] Git repository başlat, .gitignore ekle
-- [ ] `claude.md` ve `PLAN.md` dosyalarını projeye yerleştir
-- [ ] Orijinal kaynağı `docs/original/` altına kopyala
-- [ ] Temel bağımlılıkları kur (three, zustand vb.)
+- [x] Next.js 14 projesi oluştur (TypeScript, Tailwind, App Router)
+- [x] Dizin yapısını kur (aşağıdaki mimari)
+- [x] Temel konfigürasyon dosyaları (tsconfig, tailwind, eslint)
+- [x] Git repository başlat, .gitignore ekle
+- [x] `claude.md` ve `PLAN.md` dosyalarını projeye yerleştir
+- [x] Orijinal kaynağı `docs/original/` altına kopyala
+- [x] Temel bağımlılıkları kur (three, zustand vb.)
 
 **Hedef Dizin Yapısı:**
 ```
@@ -168,16 +168,16 @@ tinni-studio/
 ### FAZ 1: Tip Tanımları ve Sabitler (~1,500 token)
 > Amaç: Tüm veri yapılarını TypeScript'e taşı
 
-- [ ] `types/module.ts` — ModuleDefinition, ModuleInstance, ModuleType
-- [ ] `types/nesting.ts` — NestingPart, Sheet, FreeRect, PlacedPart, NestingConfig, NestingResult
-- [ ] `types/cost.ts` — CostConfig, HardwareSummary, CurrencyType, CostBreakdown
-- [ ] `types/ai.ts` — AIModel, RenderState
-- [ ] `constants/library.ts` — LIBRARY objesi typed olarak
-- [ ] `constants/categories.ts` — CATEGORIES yapısı
-- [ ] `constants/costs.ts` — COSTS objesi + döviz varsayılanları
-- [ ] `constants/defaults.ts` — Tüm varsayılan değerler
-- [ ] `constants/module-type-map.ts` — MODULE_TYPE_MAP
-- [ ] `i18n/tr.ts`, `i18n/en.ts`, `i18n/index.ts` — Çeviri dosyaları
+- [x] `types/module.ts` — ModuleDefinition, ModuleInstance, ModuleType
+- [x] `types/nesting.ts` — NestingPart, Sheet, FreeRect, PlacedPart, NestingConfig, NestingResult
+- [x] `types/cost.ts` — CostConfig, HardwareSummary, CurrencyType, CostBreakdown
+- [x] `types/ai.ts` — AIModel, RenderState, ChatMessage, ChatPart
+- [x] `constants/library.ts` — LIBRARY objesi typed olarak (42 modül)
+- [x] `constants/categories.ts` — CATEGORIES yapısı (mutfak, banyo, tv)
+- [x] `constants/costs.ts` — COSTS objesi + döviz varsayılanları
+- [x] `constants/defaults.ts` — Tüm varsayılan değerler (12 sabit)
+- [x] `constants/module-type-map.ts` — MODULE_TYPE_MAP (49 eşleme)
+- [x] `i18n/tr.ts`, `i18n/en.ts`, `i18n/index.ts` — Çeviri dosyaları (145 anahtar)
 
 **Doğrulama:** `npx tsc --noEmit` hata vermemeli.
 
@@ -186,16 +186,16 @@ tinni-studio/
 ### FAZ 2: İş Mantığı Çekirdeği (~3,000 token)
 > Amaç: Saf fonksiyonları ayrıştır, birim testleri yaz
 
-- [ ] `lib/bom/parts-calculator.ts` — `calculateModuleParts()` taşı
-- [ ] `lib/cost/hardware-calculator.ts` — `getSingleModuleHardware()` + `getHardwareSummary()` taşı
-- [ ] `lib/cost/cost-calculator.ts` — Maliyet hesaplama fonksiyonları
-- [ ] `lib/nesting/nesting-engine.ts` — Nesting algoritması taşı
-- [ ] `lib/nesting/free-rect-split.ts` — Rectangle split logic
+- [x] `lib/bom/parts-calculator.ts` — `calculateModuleParts()` taşı
+- [x] `lib/cost/hardware-calculator.ts` — `getSingleModuleHardware()` + `getHardwareSummary()` taşı
+- [x] `lib/cost/cost-calculator.ts` — Maliyet hesaplama fonksiyonları
+- [x] `lib/nesting/nesting-engine.ts` — Nesting algoritması taşı
+- [x] `lib/nesting/free-rect-split.ts` — Rectangle split logic
 
 **Birim Testleri (HER BİRİ İÇİN):**
-- [ ] `tests/unit/parts-calculator.test.ts`
-- [ ] `tests/unit/hardware-calculator.test.ts`
-- [ ] `tests/unit/nesting-engine.test.ts`
+- [x] `tests/unit/parts-calculator.test.ts` (13 test)
+- [x] `tests/unit/hardware-calculator.test.ts` (15 test)
+- [x] `tests/unit/nesting-engine.test.ts` (15 test)
 
 **Doğrulama:** `pnpm test` tüm testler yeşil. Orijinal HTML ile aynı sonuçlar.
 
