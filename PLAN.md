@@ -229,8 +229,8 @@ tinni-studio/
 - [x] `components/editor/PropertiesPanel.tsx` — Modül kontrolleri
 - [x] `components/nesting/NestingView.tsx` — Nesting kontrolleri (canvas boş)
 - [x] `components/cost/BOMView.tsx` — BOM + aksesuar tabloları (veri boş)
-- [ ] `components/cost/CostSummary.tsx` — Maliyet gösterimi
-- [ ] `components/export/ExportPanel.tsx` — Export butonları
+- [x] `components/cost/CostSummary.tsx` — Maliyet gösterimi
+- [x] `components/export/ExportPanel.tsx` — Export butonları
 
 **Doğrulama:** Sayfa düzeni orijinale benziyor, panel açma/kapama çalışıyor.
 
