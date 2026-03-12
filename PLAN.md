@@ -204,11 +204,11 @@ tinni-studio/
 ### FAZ 3: State Management (~1,500 token)
 > Amaç: Global değişkenleri Zustand store'larına taşı
 
-- [ ] `stores/editor-store.ts` — modules[], selectedId, shadingMode, addModule, updateModule, deleteModule, copyModule
-- [ ] `stores/history-store.ts` — historyStack, historyIndex, saveState, undo, redo
-- [ ] `stores/nesting-store.ts` — sheetSize, kerf, grainMode, edgeBandMode, separateDoorsMode
-- [ ] `stores/cost-store.ts` — currency, usdRate, eurRate
-- [ ] `stores/ui-store.ts` — sidebarOpen, language, activeTab, propertiesPanelOpen
+- [x] `stores/editor-store.ts` — modules[], selectedId, shadingMode, addModule, updateModule, deleteModule, copyModule
+- [x] `stores/history-store.ts` — historyStack, historyIndex, saveState, undo, redo
+- [x] `stores/nesting-store.ts` — sheetSize, kerf, grainMode, edgeBandMode, separateDoorsMode
+- [x] `stores/cost-store.ts` — currency, usdRate, eurRate
+- [x] `stores/ui-store.ts` — sidebarOpen, language, activeTab, propertiesPanelOpen
 - [ ] `tests/unit/editor-store.test.ts`
 
 **Doğrulama:** `pnpm test` tüm testler yeşil. Undo/redo fonksiyonel.

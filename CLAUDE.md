@@ -137,7 +137,7 @@ Güncel ilerleme `PLAN.md` dosyasında takip ediliyor.
 - [x] FAZ 0: Hazırlık (proje scaffold)
 - [x] FAZ 1: Tip tanımları ve sabitler
 - [x] FAZ 2: İş mantığı çekirdeği + birim testler
-- [ ] FAZ 3: State management (Zustand)
+- [x] FAZ 3: State management (Zustand)
 - [ ] FAZ 4: UI bileşenleri — Layout
 - [ ] FAZ 5: 3D Viewport (R3F) — EN KRİTİK
 - [ ] FAZ 6: Nesting ve BOM UI
