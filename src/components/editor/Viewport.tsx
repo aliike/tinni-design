@@ -2,14 +2,13 @@
 
 /**
  * Ana 3D viewport.
- * - editor-store modules[] → ModuleRenderer
- * - Tıklama: raycaster → selectModule / deselect
- * - Seçili modül: wireframe bounding box highlight
- * - TransformControls: drag → updateModule pozisyon
+ *
+ * Normal mod: grid + modüller + OrbitControls
+ * Inspection mod: koyu arka plan, grid gizli, kamera seçili objeye/tüm sahneye odaklı
  */
 import { useCallback, useRef, useState, useEffect, Component, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { Canvas, ThreeEvent } from '@react-three/fiber';
+import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
 import {
   OrbitControls,
   Environment,
@@ -19,25 +18,17 @@ import {
 import * as THREE from 'three';
 import { useEditorStore } from '@/stores/editor-store';
 import { ModuleRenderer } from '@/components/modules/ModuleRenderer';
-import { CameraBar, CameraViewController } from './CameraBar';
+import { CameraBar, useInspectionStore, calcBoundsFromStore } from './CameraBar';
+import type { CameraView } from './CameraBar';
 import { ViewModeToggle } from './ViewModeToggle';
 import { ViewGizmo } from './ViewGizmo';
 
-// ─── R3F Canvas error boundary ───────────────────────────────────
-interface ErrorBoundaryState {
-  error: Error | null;
-}
+// ─── Error boundary ──────────────────────────────────────────────
+interface ErrorBoundaryState { error: Error | null }
 
-class CanvasErrorBoundary extends Component<
-  { children: ReactNode },
-  ErrorBoundaryState
-> {
+class CanvasErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-
+  static getDerivedStateFromError(error: Error) { return { error }; }
   render() {
     if (this.state.error) {
       return (
@@ -53,20 +44,17 @@ class CanvasErrorBoundary extends Component<
   }
 }
 
-// ─── Seçili modül highlight (wireframe bounding box) ─────────────
+// ─── Seçili modül highlight ──────────────────────────────────────
 function SelectionHighlight({ target }: { target: THREE.Object3D }) {
   const lineRef = useRef<THREE.LineSegments>(null);
 
   useEffect(() => {
     if (!lineRef.current) return;
-
     const box = new THREE.Box3().setFromObject(target);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
-
     const geo = new THREE.BoxGeometry(size.x + 1, size.y + 1, size.z + 1);
     const edges = new THREE.EdgesGeometry(geo);
-
     lineRef.current.geometry.dispose();
     lineRef.current.geometry = edges;
     lineRef.current.position.copy(center);
@@ -80,13 +68,15 @@ function SelectionHighlight({ target }: { target: THREE.Object3D }) {
   );
 }
 
-// ─── Tek modül wrapper — tıklama + TransformControls ─────────────
+// ─── Modül wrapper ───────────────────────────────────────────────
 function ModuleWrapper({
   moduleId,
   isSelected,
+  hidden,
 }: {
   moduleId: number;
   isSelected: boolean;
+  hidden: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const [mounted, setMounted] = useState(false);
@@ -95,7 +85,6 @@ function ModuleWrapper({
   const selectModule = useEditorStore((s) => s.selectModule);
   const updateModule = useEditorStore((s) => s.updateModule);
 
-  // ref mount sonrası kullanılabilir olsun
   useEffect(() => {
     if (groupRef.current) setMounted(true);
   }, []);
@@ -117,11 +106,10 @@ function ModuleWrapper({
   if (!mod) return null;
 
   return (
-    <>
+    <group visible={!hidden}>
       <group ref={groupRef} onClick={handleClick}>
         <ModuleRenderer module={mod} shadingMode={shadingMode} />
       </group>
-
       {isSelected && mounted && groupRef.current && (
         <>
           <SelectionHighlight target={groupRef.current} />
@@ -132,24 +120,132 @@ function ModuleWrapper({
           />
         </>
       )}
-    </>
+    </group>
   );
 }
 
-// ─── Scene içeriği ───────────────────────────────────────────────
+// ─── Kamera pozisyon hesaplama ────────────────────────────────────
+function calcCameraForView(
+  view: CameraView,
+  fov: number,
+  selectedOnly: boolean,
+): { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3 } {
+  const { center, size } = calcBoundsFromStore(selectedOnly);
+  const maxDim = Math.max(size.x, size.y, size.z, 60);
+
+  // FOV'a göre mesafe
+  const fovRad = THREE.MathUtils.degToRad(fov / 2);
+  const dist = Math.max((maxDim / 2) / Math.tan(fovRad) * 2.2, 150);
+
+  const pos = center.clone();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  switch (view) {
+    case 'front':  pos.z += dist; break;
+    case 'back':   pos.z -= dist; break;
+    case 'right':  pos.x += dist; break;
+    case 'left':   pos.x -= dist; break;
+    case 'top':    pos.y += dist; up.set(0, 0, -1); break;
+    case 'bottom': pos.y -= dist; up.set(0, 0, 1); break;
+    case 'iso':
+      pos.x += dist * 0.55;
+      pos.y += dist * 0.45;
+      pos.z += dist * 0.65;
+      break;
+  }
+
+  return { pos, target: center, up };
+}
+
+// ─── CameraController (Canvas içinde) ────────────────────────────
+function CameraController() {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const controls = useThree((s) => s.controls) as {
+    target: THREE.Vector3;
+    update: () => void;
+  } | null;
+  const invalidate = useThree((s) => s.invalidate);
+
+  const lastSeq = useRef(0);
+  const wasInspecting = useRef(false);
+  const savedPos = useRef(new THREE.Vector3(0, 120, 400));
+  const savedTarget = useRef(new THREE.Vector3(0, 50, 0));
+  const savedUp = useRef(new THREE.Vector3(0, 1, 0));
+
+  const activeView = useInspectionStore((s) => s.activeView);
+  const seq = useInspectionStore((s) => s.seq);
+  const selectedId = useEditorStore((s) => s.selectedId);
+
+  useEffect(() => {
+    if (seq === lastSeq.current) return;
+    lastSeq.current = seq;
+
+    // ── Inspection'dan çıkış ──
+    if (activeView === null) {
+      if (wasInspecting.current) {
+        applyCamera(camera, controls, savedPos.current, savedTarget.current, savedUp.current);
+        wasInspecting.current = false;
+      }
+      invalidate();
+      return;
+    }
+
+    // ── İlk inspection girişi — mevcut durumu kaydet ──
+    if (!wasInspecting.current) {
+      savedPos.current.copy(camera.position);
+      savedUp.current.copy(camera.up);
+      if (controls) {
+        savedTarget.current.copy(controls.target);
+      }
+      wasInspecting.current = true;
+    }
+
+    // ── Kamerayı ayarla ──
+    const hasSelection = selectedId !== null;
+    const { pos, target, up } = calcCameraForView(activeView, camera.fov, hasSelection);
+    applyCamera(camera, controls, pos, target, up);
+    invalidate();
+  }, [activeView, seq, selectedId, camera, controls, invalidate]);
+
+  return null;
+}
+
+/** Kamera + OrbitControls'u güvenli şekilde güncelle */
+function applyCamera(
+  camera: THREE.PerspectiveCamera,
+  controls: { target: THREE.Vector3; update: () => void } | null,
+  pos: THREE.Vector3,
+  target: THREE.Vector3,
+  up: THREE.Vector3,
+) {
+  // Önce controls target'ını ayarla
+  if (controls) {
+    controls.target.copy(target);
+  }
+
+  // Sonra kamerayı konumlandır
+  camera.position.copy(pos);
+  camera.up.copy(up);
+  camera.lookAt(target);
+  camera.updateProjectionMatrix();
+
+  // Controls'u senkronize et
+  if (controls) {
+    controls.update();
+  }
+}
+
+// ─── Scene ───────────────────────────────────────────────────────
 function Scene() {
   const modules = useEditorStore((s) => s.modules);
   const selectedId = useEditorStore((s) => s.selectedId);
-  const deselect = useEditorStore((s) => s.deselect);
-  const modulesGroupRef = useRef<THREE.Group>(null);
+  const isInspecting = useInspectionStore((s) => s.activeView !== null);
 
-  const handlePointerMissed = useCallback(() => {
-    deselect();
-  }, [deselect]);
+  // Inspection modunda seçili obje varsa sadece onu göster
+  const inspectingSingle = isInspecting && selectedId !== null;
 
   return (
     <>
-      {/* Kamera — önden, hafif yukarıdan */}
       <PerspectiveCamera
         makeDefault
         fov={45}
@@ -158,49 +254,43 @@ function Scene() {
         far={5000}
       />
 
-      {/* Işıklar */}
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={0.6} />
       <directionalLight
         position={[100, 200, 100]}
-        intensity={0.7}
+        intensity={0.8}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
+      {isInspecting && (
+        <>
+          <directionalLight position={[-100, 100, -100]} intensity={0.4} />
+          <directionalLight position={[0, -100, 50]} intensity={0.2} />
+        </>
+      )}
 
-      {/* Grid */}
-      <gridHelper args={[2000, 50, '#adb5bd', '#cfd4da']} />
-
-      {/* Zemin */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.1, 0]}
-        name="ground"
-      >
-        <planeGeometry args={[5000, 5000]} />
-        <meshBasicMaterial color="#f8f9fa" side={THREE.DoubleSide} />
-      </mesh>
+      {!isInspecting && (
+        <gridHelper args={[2000, 50, '#adb5bd', '#cfd4da']} />
+      )}
 
       {/* Modüller */}
-      <group
-        ref={modulesGroupRef}
-        name="modules"
-        onPointerMissed={handlePointerMissed}
-      >
+      <group name="modules">
         {modules.map((mod) => (
           <ModuleWrapper
             key={mod.id}
             moduleId={mod.id}
             isSelected={selectedId === mod.id}
+            hidden={inspectingSingle && mod.id !== selectedId}
           />
         ))}
       </group>
 
-      {/* Kontroller */}
+      {/* OrbitControls — makeDefault ile useThree().controls'a kaydolur */}
       <OrbitControls
         makeDefault
         target={[0, 50, 0]}
         enableDamping
+        dampingFactor={0.1}
         rotateSpeed={0.25}
         mouseButtons={{
           LEFT: THREE.MOUSE.ROTATE,
@@ -209,13 +299,9 @@ function Scene() {
         }}
       />
 
-      {/* Kamera view controller (store'dan gelen istekleri uygular) */}
-      <CameraViewController modulesGroupRef={modulesGroupRef} />
-
-      {/* Gizmo */}
+      <CameraController />
       <ViewGizmo />
 
-      {/* Environment HDR — Suspense ile sarılı, yüklenemezse sahne çökmez */}
       <Suspense fallback={null}>
         <Environment preset="apartment" environmentIntensity={0.3} />
       </Suspense>
@@ -223,7 +309,15 @@ function Scene() {
   );
 }
 
+// ─── Viewport ────────────────────────────────────────────────────
 export default function Viewport() {
+  const isInspecting = useInspectionStore((s) => s.activeView !== null);
+  const deselect = useEditorStore((s) => s.deselect);
+
+  const handlePointerMissed = useCallback(() => {
+    deselect();
+  }, [deselect]);
+
   return (
     <CanvasErrorBoundary>
       <div className="relative w-full h-full">
@@ -231,12 +325,16 @@ export default function Viewport() {
           shadows
           dpr={[1, 1.5]}
           gl={{ preserveDrawingBuffer: true, antialias: true }}
-          style={{ width: '100%', height: '100%' }}
+          onPointerMissed={handlePointerMissed}
+          style={{
+            width: '100%',
+            height: '100%',
+            background: '#f8f9fa',
+          }}
         >
           <Scene />
         </Canvas>
 
-        {/* HTML overlay kontrolleri */}
         <CameraBar />
         <ViewModeToggle />
       </div>
