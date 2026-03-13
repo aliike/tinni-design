@@ -141,6 +141,7 @@ function Scene() {
   const modules = useEditorStore((s) => s.modules);
   const selectedId = useEditorStore((s) => s.selectedId);
   const deselect = useEditorStore((s) => s.deselect);
+  const modulesGroupRef = useRef<THREE.Group>(null);
 
   const handlePointerMissed = useCallback(() => {
     deselect();
@@ -148,11 +149,11 @@ function Scene() {
 
   return (
     <>
-      {/* Kamera */}
+      {/* Kamera — önden, hafif yukarıdan */}
       <PerspectiveCamera
         makeDefault
         fov={45}
-        position={[250, 250, 250]}
+        position={[0, 120, 400]}
         near={1}
         far={5000}
       />
@@ -181,7 +182,11 @@ function Scene() {
       </mesh>
 
       {/* Modüller */}
-      <group onPointerMissed={handlePointerMissed}>
+      <group
+        ref={modulesGroupRef}
+        name="modules"
+        onPointerMissed={handlePointerMissed}
+      >
         {modules.map((mod) => (
           <ModuleWrapper
             key={mod.id}
@@ -193,6 +198,8 @@ function Scene() {
 
       {/* Kontroller */}
       <OrbitControls
+        makeDefault
+        target={[0, 50, 0]}
         enableDamping
         rotateSpeed={0.25}
         mouseButtons={{
@@ -203,7 +210,7 @@ function Scene() {
       />
 
       {/* Kamera view controller (store'dan gelen istekleri uygular) */}
-      <CameraViewController />
+      <CameraViewController modulesGroupRef={modulesGroupRef} />
 
       {/* Gizmo */}
       <ViewGizmo />

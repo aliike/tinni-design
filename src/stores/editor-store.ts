@@ -2,8 +2,9 @@ import { create } from 'zustand';
 import { ModuleInstance, ModuleType } from '@/types/module';
 import { ModuleDefinition } from '@/types/module';
 import { LIBRARY } from '@/constants/library';
+import type { ShadingMode } from '@/types/three';
 
-export type ShadingMode = 'wire' | 'solid' | 'render';
+export type { ShadingMode };
 
 interface EditorState {
   modules: ModuleInstance[];
